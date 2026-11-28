@@ -19,11 +19,14 @@ writeFileSync(marker, JSON.stringify({ generator: "tako-jp", version: 1 }));
 for (const [source, extension] of [
   ["quiz", /\.json$/i],
   [path.join("notes", "raw"), /\.(md|png|jpe?g|gif|webp)$/i],
+  [path.join("exams", "jlpt"), /\.(json|webp|md)$/i],
 ]) {
-  cpSync(path.join(root, "..", source), path.join(output, source), {
+  const full = path.join(root, "..", source);
+  if (!existsSync(full)) continue;
+  cpSync(full, path.join(output, source), {
     recursive: true,
     filter: (filename) => statSync(filename).isDirectory() || extension.test(filename),
   });
 }
 cpSync(path.join(root, "data", "vocabulary"), path.join(output, "vocabulary"), { recursive: true });
-console.log("[tako-jp] Read-only JSON, Markdown and note images packaged for serverless deployment.");
+console.log("[tako-jp] Read-only JSON, Markdown, note images and exam assets packaged for serverless deployment.");

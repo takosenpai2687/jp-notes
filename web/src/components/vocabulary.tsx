@@ -19,26 +19,34 @@ import { z } from "zod";
 type VocabularyDataset = Partial<Record<VocabularyLevel, VocabularyWord[]>>;
 const datasetRequests = new Map<string, Promise<VocabularyWord[]>>();
 
-function getVocabularyDataset(level: VocabularyLevel) {
+async function fetchVocabularyFromUrl(url: string, level: VocabularyLevel): Promise<VocabularyWord[]> {
+  const response = await fetch(url, { cache: "force-cache" });
+  if (!response.ok) throw new Error("词库暂时无法加载，请检查网络后重试。");
+  const words = z.array(vocabularySchema).parse(await response.json());
+  if (words.some((word) => word.level !== level) || new Set(words.map((word) => word.id)).size !== words.length) {
+    throw new Error(`词库 ${level} 等级或 ID 异常。`);
+  }
+  words.sort((a, b) => kanaGroups.indexOf(kanaGroup(a.reading)) - kanaGroups.indexOf(kanaGroup(b.reading))
+    || a.reading.localeCompare(b.reading, "ja") || a.id.localeCompare(b.id));
+  return words;
+}
+
+function getVocabularyDataset(level: VocabularyLevel, cnCdnBaseUrl?: string) {
   const version = vocabularyFingerprints[level];
-  const key = `${level}:${version}`;
+  const key = `${level}:${version}:${cnCdnBaseUrl ?? ""}`;
   const cached = datasetRequests.get(key);
   if (cached) return cached;
-  const request = fetch(`/api/vocabulary/${level}/${version}`, { cache: "force-cache" })
-    .then(async (response) => {
-      if (!response.ok) throw new Error("词库暂时无法加载，请检查网络后重试。");
-      const words = z.array(vocabularySchema).parse(await response.json());
-      if (words.some((word) => word.level !== level) || new Set(words.map((word) => word.id)).size !== words.length) {
-        throw new Error(`词库 ${level} 等级或 ID 异常。`);
-      }
-      words.sort((a, b) => kanaGroups.indexOf(kanaGroup(a.reading)) - kanaGroups.indexOf(kanaGroup(b.reading))
-        || a.reading.localeCompare(b.reading, "ja") || a.id.localeCompare(b.id));
-      return words;
-    })
-    .catch((error: unknown) => {
-      datasetRequests.delete(key);
-      throw error;
-    });
+  const fallbackUrl = `/api/vocabulary/${level}/${version}`;
+  const cdnUrl = cnCdnBaseUrl
+    ? `${cnCdnBaseUrl.replace(/\/+$/, "")}/vocabulary/${level.toLowerCase()}.json?v=${encodeURIComponent(version)}`
+    : undefined;
+  const request = (cdnUrl
+    ? fetchVocabularyFromUrl(cdnUrl, level).catch(() => fetchVocabularyFromUrl(fallbackUrl, level))
+    : fetchVocabularyFromUrl(fallbackUrl, level)
+  ).catch((error: unknown) => {
+    datasetRequests.delete(key);
+    throw error;
+  });
   datasetRequests.set(key, request);
   return request;
 }
@@ -53,7 +61,7 @@ function handleNavigation(event: MouseEvent<HTMLAnchorElement>, href: string, up
 export function Vocabulary({ level: initialLevel, initialWordId, explicitSelection: initialExplicitSelection }: {
   level: VocabularyLevel; initialWordId?: string; explicitSelection: boolean;
 }) {
-  const { setPreferredLevel } = useApp();
+  const { setPreferredLevel, cnCdnBaseUrl } = useApp();
   const [level, setLevel] = useState(initialLevel);
   const [datasets, setDatasets] = useState<VocabularyDataset>();
   const [loadError, setLoadError] = useState<string>();
@@ -73,7 +81,7 @@ export function Vocabulary({ level: initialLevel, initialWordId, explicitSelecti
   useEffect(() => {
     let active = true;
     setLoadError(undefined);
-    void getVocabularyDataset(level).then((loadedWords) => {
+    void getVocabularyDataset(level, cnCdnBaseUrl).then((loadedWords) => {
       if (active) {
         setDatasets((current) => ({ ...current, [level]: loadedWords }));
         const initial = initialWordId && initialLevel === level ? loadedWords.find((word) => word.id === initialWordId) : undefined;
@@ -86,7 +94,7 @@ export function Vocabulary({ level: initialLevel, initialWordId, explicitSelecti
       if (active) setLoadError(error instanceof Error ? error.message : "词库加载失败，请稍后重试。");
     });
     return () => { active = false; };
-  }, [level, initialLevel, initialWordId, loadAttempt]);
+  }, [level, initialLevel, initialWordId, loadAttempt, cnCdnBaseUrl]);
 
   useEffect(() => {
     function restoreLocation() {

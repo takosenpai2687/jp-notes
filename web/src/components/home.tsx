@@ -12,13 +12,14 @@ const islands = [
   { kind: "notes", title: "笔记森林", subtitle: "ひとつずつ、わかる。", description: "走进语法的小森林，\n让知识变成风景。", action: "翻开笔记", tag: "NOTES", icon: BookOpen },
   { kind: "quiz", title: "语法试炼", subtitle: "ちょっと、チャレンジ。", description: "知识变成小小闯关，\n每次尝试，都算数。", action: "开始挑战", tag: "QUIZ", icon: Flag },
   { kind: "vocabulary", title: "单词花园", subtitle: "ことばの種を、まこう。", description: "种下一颗词语种子，\n长成能表达的世界。", action: "探索花园", tag: "WORDS", icon: Leaf },
-  { kind: "exams", title: "真题远征", subtitle: "次の冒険、準備中。", description: "走近 JLPT 的考场，\n下段冒险，准备中。", action: "先去看看", tag: "PAST PAPERS", icon: Sparkles },
+  { kind: "exams", title: "真题远征", subtitle: "いざ、本番の空へ。", description: "领一张准考证走进考场，\n分段计时、涂卡、听解全还原。", action: "开启远征", tag: "PAST PAPERS", icon: Sparkles },
 ] as const;
 
 export function Home({ catalog }: { catalog: Catalog }) {
   const { preferredLevel: level, setPreferredLevel, progress, loading, user, openAuth } = useApp();
   const quizzes = catalog.quizzes.filter((quiz) => quiz.level === level);
   const notes = catalog.notes.filter((note) => note.level === level);
+  const exams = (catalog.exams ?? []).filter((exam) => exam.level === level);
   const completed = new Set(progress.attempts.filter((attempt) => attempt.level === level).map((attempt) => attempt.quizId)).size;
   const latest = progress.attempts[0];
   const nextQuiz = quizzes.find((quiz) => !progress.attempts.some((attempt) => attempt.quizId === quiz.id)) ?? quizzes[0];
@@ -49,19 +50,18 @@ export function Home({ catalog }: { catalog: Catalog }) {
       <div className="section-line"><h2><span className="section-spark"><Sparkle size={16} strokeWidth={1.3} /></span> 四座小岛，无限可能</h2><span>选一个，开始今天的小冒险 <ArrowRight size={14} /></span></div>
       <div className="island-grid">
         {islands.map((island, index) => {
-          const live = island.kind === "quiz" || island.kind === "notes" || island.kind === "vocabulary";
-          const count = island.kind === "quiz" ? quizzes.length : notes.length;
+          const count = island.kind === "quiz" ? quizzes.length : island.kind === "exams" ? exams.length : notes.length;
           return (
             <motion.div key={island.kind} initial={{ y: 18 }} animate={{ y: 0 }}
               transition={{ duration: .55, delay: .12 + index * .07, ease: [.22, 1, .36, 1] }}
               whileHover={{ y: -7 }} whileTap={{ scale: .987 }} className={`island-card island-${island.kind}`}>
-              <Link href={`/${island.kind}?level=${level}`} className="island-card-link" aria-label={`${island.title}，${level}${live ? "" : "，即将开放"}`}>
+              <Link href={`/${island.kind}?level=${level}`} className="island-card-link" aria-label={`${island.title}，${level}`}>
                 <div className="island-copy">
-                  <div className="island-card-meta"><span><island.icon size={14} /> {island.tag}</span>{!live && <span className="coming-chip">即将开放</span>}</div>
+                  <div className="island-card-meta"><span><island.icon size={14} /> {island.tag}</span></div>
                   <h3>{island.title}</h3><p className="island-japanese">{island.subtitle}</p>
                   <p className="island-description">{island.description}</p>
                   <div className="island-action"><strong>{island.action} <ArrowRight size={16} /></strong>
-                    <span>{island.kind === "vocabulary" && live ? `${level} · 五十音浏览 / 随机抽背` : live ? `${level} · ${count} ${island.kind === "quiz" ? "份测验" : "篇笔记"}` : "Coming soon"}</span></div>
+                    <span>{island.kind === "vocabulary" ? `${level} · 五十音浏览 / 随机抽背` : island.kind === "exams" ? (count > 0 ? `${level} · ${count} 套官方真题` : `${level} · 真题整理中`) : `${level} · ${count} ${island.kind === "quiz" ? "份测验" : "篇笔记"}`}</span></div>
                 </div>
                 <IslandArt kind={island.kind} /><ArrowCircle />
               </Link>

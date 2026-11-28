@@ -9,17 +9,27 @@ export function getCachedNotes(level: Level) {
   return cached.get(level);
 }
 
-export function fetchNotes(level: Level) {
+async function fetchNotesFromUrl(url: string, level: Level, sameOrigin: boolean): Promise<NotesPayload> {
+  const response = await fetch(url, sameOrigin ? { cache: "no-cache", credentials: "same-origin" } : { cache: "no-cache" });
+  if (!response.ok) throw new Error(`笔记同步失败（HTTP ${response.status}）。`);
+  const result = notesPayloadSchema.safeParse(await response.json());
+  if (!result.success) throw new Error(`笔记数据格式无效：${result.error.message}`);
+  if (result.data.notes.some((note) => note.level !== level)) throw new Error(`笔记数据等级不匹配：${level}。`);
+  return result.data;
+}
+
+export function fetchNotes(level: Level, cnCdnBaseUrl?: string) {
   const existing = inFlight.get(level);
   if (existing) return existing;
-  const request = fetch(`/api/notes/${level}`, { cache: "no-cache", credentials: "same-origin" })
-    .then(async (response) => {
-      if (!response.ok) throw new Error(`笔记同步失败（HTTP ${response.status}）。`);
-      const result = notesPayloadSchema.safeParse(await response.json());
-      if (!result.success) throw new Error(`笔记数据格式无效：${result.error.message}`);
-      if (result.data.notes.some((note) => note.level !== level)) throw new Error(`笔记数据等级不匹配：${level}。`);
-      cached.set(level, result.data);
-      return result.data;
+  const fallbackUrl = `/api/notes/${level}`;
+  const cdnUrl = cnCdnBaseUrl ? `${cnCdnBaseUrl.replace(/\/+$/, "")}/notes/${level.toLowerCase()}.json` : undefined;
+  const request = (cdnUrl
+    ? fetchNotesFromUrl(cdnUrl, level, false).catch(() => fetchNotesFromUrl(fallbackUrl, level, true))
+    : fetchNotesFromUrl(fallbackUrl, level, true)
+  )
+    .then((data) => {
+      cached.set(level, data);
+      return data;
     })
     .finally(() => { if (inFlight.get(level) === request) inFlight.delete(level); });
   inFlight.set(level, request);

@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { loadContent } from "@/lib/content";
-import { loadProgress, saveAttempt, saveRead, saveVocabularyAttempt, transaction } from "@/lib/database";
+import { loadProgress, saveAttempt, saveExamAttempt, saveRead, saveVocabularyAttempt, transaction } from "@/lib/database";
+import { getExamPaper } from "@/lib/exams";
+import { gradeExam } from "@/lib/exam-models";
+import type { ExamAttemptInput } from "@/lib/exam-models";
 import { getVocabulary } from "@/lib/vocabulary";
 import { summarizeVocabularyAttempt } from "@/lib/vocabulary-models";
 import type { VocabularyAttemptInput } from "@/lib/vocabulary-models";
@@ -27,6 +30,13 @@ function checkedVocabularyAttempt(input: VocabularyAttemptInput) {
   if (input.answers.some((answer) => !ids.has(answer.wordId))) throw new HttpError(400, "抽背记录包含不属于该等级的单词。");
   return summarizeVocabularyAttempt(input);
 }
+function checkedExamAttempt(input: ExamAttemptInput) {
+  const paper = getExamPaper(input.examId);
+  if (!paper) throw new HttpError(404, "这份真题试卷已不在题库中，记录仍保留在本机。");
+  if (Date.parse(input.completedAt) > Date.now() + 300_000) throw new HttpError(400, "考试完成时间不正确，请检查设备时钟。");
+  try { return gradeExam(paper, input); }
+  catch (error) { throw new HttpError(409, error instanceof Error ? error.message : "真题版本不一致。"); }
+}
 export async function GET() {
   try { return NextResponse.json(await loadProgress((await requireUser()).id), { headers: { "Cache-Control": "no-store" } }); }
   catch (error) { return apiError(error); }
@@ -37,6 +47,9 @@ export async function POST(request: Request) {
     const user = await requireUser();
     if (command.type === "vocabulary") {
       return NextResponse.json({ attempt: await saveVocabularyAttempt(user.id, checkedVocabularyAttempt(command.attempt)) });
+    }
+    if (command.type === "exam") {
+      return NextResponse.json({ attempt: await saveExamAttempt(user.id, checkedExamAttempt(command.attempt)) });
     }
     const content = loadContent();
     const quizzes = new Map(content.quizzes.map((quiz) => [quiz.id, quiz]));
@@ -84,6 +97,18 @@ export async function POST(request: Request) {
         } catch (error) {
           if (!(error instanceof HttpError)) throw error;
           rejected.push(`单词抽背：${error.message}`);
+        }
+      }
+      const examIds = new Set(progress.examAttempts.map((attempt) => attempt.id));
+      for (const input of command.examAttempts) {
+        if (examIds.has(input.id)) continue;
+        try {
+          await saveExamAttempt(user.id, checkedExamAttempt(input), client);
+          examIds.add(input.id);
+          imported++;
+        } catch (error) {
+          if (!(error instanceof HttpError)) throw error;
+          rejected.push(`${input.examId}：${error.message}`);
         }
       }
     });

@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { levels, quizSchema } from "./models.ts";
 import type { Catalog, Level, Note, Quiz } from "./models.ts";
+import { getExamSummaries } from "./exams.ts";
 
 export const contentRoot = process.env.NODE_ENV === "production"
   ? path.join(process.cwd(), ".netlify-content")
@@ -72,6 +73,7 @@ export function getCatalog(): Catalog {
       id: item.id, title: item.title, level: item.level, no: item.no, filename: item.filename,
       minutes: item.minutes, excerpt: item.excerpt, quizId: item.quizId,
     })),
+    exams: getExamSummaries(),
   };
 }
 export function getQuiz(id: string) {

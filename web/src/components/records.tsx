@@ -10,7 +10,7 @@ import type { Catalog } from "@/lib/models";
 
 export function Records({ catalog, vocabularyLabels }: { catalog: Catalog; vocabularyLabels: Record<string, string> }) {
   const { user, progress, loading, error, openAuth } = useApp();
-  const [tab, setTab] = useState<"attempts" | "reads">("attempts");
+  const [tab, setTab] = useState<"attempts" | "exams" | "reads">("attempts");
   const [level, setLevel] = useState("all");
   const [visible, setVisible] = useState(20);
   const [visibleVocabulary, setVisibleVocabulary] = useState(20);
@@ -18,6 +18,7 @@ export function Records({ catalog, vocabularyLabels }: { catalog: Catalog; vocab
   const totalCorrect = progress.attempts.reduce((sum, attempt) => sum + attempt.correct, 0);
   const average = totalQuestions ? Math.round(totalCorrect / totalQuestions * 100) : null;
   const attempts = progress.attempts.filter((attempt) => level === "all" || attempt.level === level);
+  const examAttempts = (progress.examAttempts ?? []).filter((attempt) => level === "all" || attempt.level === level);
   const reads = progress.reads.map((read) => ({ ...read, note: catalog.notes.find((note) => note.id === read.noteId) }))
     .filter((read) => level === "all" || read.note?.level === level);
   const dates = Array.from({ length: 7 }, (_, index) => {
@@ -66,26 +67,42 @@ export function Records({ catalog, vocabularyLabels }: { catalog: Catalog; vocab
         {progress.vocabularyAttempts.length > visibleVocabulary && <button className="button secondary" onClick={() => setVisibleVocabulary((count) => count + 20)}>更多抽背记录</button>}
       </section>
       <div className="records-toolbar">
-        <div className="filter-pills"><button className={tab === "attempts" ? "selected" : ""} onClick={() => { setTab("attempts"); setVisible(20); }}>挑战记录 <span>{attempts.length}</span></button>
-          <button className={tab === "reads" ? "selected" : ""} onClick={() => { setTab("reads"); setVisible(20); }}>历史阅读足迹 <span>{reads.length}</span></button></div>
+        <div className="filter-pills">
+          <button className={tab === "attempts" ? "selected" : ""} onClick={() => { setTab("attempts"); setVisible(20); }}>语法试炼 <span>{attempts.length}</span></button>
+          <button className={tab === "exams" ? "selected" : ""} onClick={() => { setTab("exams"); setVisible(20); }}>真题远征 <span>{examAttempts.length}</span></button>
+          <button className={tab === "reads" ? "selected" : ""} onClick={() => { setTab("reads"); setVisible(20); }}>历史阅读足迹 <span>{reads.length}</span></button>
+        </div>
         <label className="record-level">航线 <select value={level} onChange={(event) => { setLevel(event.target.value); setVisible(20); }}><option value="all">全部等级</option>{levels.map((item) => <option key={item}>{item}</option>)}</select></label>
         <button className="button secondary" onClick={download} disabled={loading || !!error}><Download size={17} /> 导出记录</button>
       </div>
       {loading ? <div className="loading-panel"><span className="loading-cloud" /> 正在整理你的学习足迹…</div> :
-        (tab === "attempts" ? attempts : reads).length === 0 ? <EmptyState title={tab === "attempts" ? "小小的第一步，还在等你" : "还没有收藏这片风景"} action={<Link className="button primary" href={tab === "attempts" ? "/quiz" : "/notes"}>现在去探索 <ArrowRight size={16} /></Link>}>
-          {error ? "记录服务尚未同步成功，请先重试上方的同步操作。" : tab === "attempts" ? "完成一份测验后，成绩、用时和日期会出现在这里。" : "暂无历史笔记阅读记录。"}
+        (tab === "attempts" ? attempts : tab === "exams" ? examAttempts : reads).length === 0 ? <EmptyState title={tab === "attempts" ? "小小的第一步，还在等你" : tab === "exams" ? "还没有留下真题远征印记" : "还没有收藏这片风景"} action={<Link className="button primary" href={tab === "attempts" ? "/quiz" : tab === "exams" ? "/exams" : "/notes"}>现在去探索 <ArrowRight size={16} /></Link>}>
+          {error ? "记录服务尚未同步成功，请先重试上方的同步操作。" : tab === "attempts" ? "完成一份测验后，成绩、用时和日期会出现在这里。" : tab === "exams" ? "完成一次真题全真远征或分部训练后，估算分、各域正确率与印章会记录在这里。" : "暂无历史笔记阅读记录。"}
         </EmptyState> : <div className="records-list">
           {tab === "attempts" ? attempts.slice(0, visible).map((attempt) => <article className="record-row" key={attempt.id}>
             <span className={`score-medallion ${attempt.percent >= 80 ? "high-score" : ""}`}>{attempt.percent}<small>%</small></span>
             <div className="record-row-main"><h2>{attempt.title} <span>{attempt.level}</span></h2><p><Clock3 size={13} /> {formatDate(attempt.completedAt)}<span>·</span>用时 {formatDuration(attempt.durationSeconds)}</p></div>
             <div className="record-breakdown"><strong>{attempt.correct} / {attempt.total} 正确</strong><span>{attempt.total - attempt.answered} 题留白 · 第一次选择计分</span></div>
             <Link href={`/quiz/${attempt.quizId}`} className="record-retry">再练一次 <ArrowRight size={16} /></Link>
+          </article>) : tab === "exams" ? examAttempts.slice(0, visible).map((attempt) => <article className="record-row" key={attempt.id}>
+            <span className={`score-medallion ${attempt.estimatedScore?.passed || attempt.percent >= 75 ? "high-score" : ""}`}>
+              {attempt.estimatedScore ? <>{attempt.estimatedScore.total}<small>分</small></> : <>{attempt.percent}<small>%</small></>}
+            </span>
+            <div className="record-row-main">
+              <h2>{attempt.title} <span>{attempt.level} · {attempt.mode === "mock" ? "全真" : "分部"}</span></h2>
+              <p><Clock3 size={13} /> {formatDate(attempt.completedAt)}<span>·</span>用时 {formatDuration(attempt.durationSeconds)}</p>
+            </div>
+            <div className="record-breakdown">
+              <strong>{attempt.correct} / {attempt.total} 正确（{attempt.percent}%）</strong>
+              <span>{attempt.estimatedScore ? (attempt.estimatedScore.passed ? "估算已达合格线" : `估算未达合格线（${attempt.estimatedScore.passTotal}）`) : `练习 ${attempt.sectionIds.length} 个科目段`}</span>
+            </div>
+            <Link href={`/exams?level=${attempt.level}`} className="record-retry">再次远征 <ArrowRight size={16} /></Link>
           </article>) : reads.slice(0, visible).map((read) => <article key={read.noteId} className="record-row">
             <span className="score-medallion high-score"><Check size={23} /></span><div className="record-row-main"><h2>{read.note?.title ?? "已归档笔记"} <span>{read.note?.level}</span></h2><p>读懂于 {formatDate(read.readAt)}</p></div>
             {read.note ? <Link className="record-retry" href={`/notes/${read.noteId}`}>再读一遍 <ArrowRight size={16} /></Link> : <span className="muted">源笔记已移除</span>}
           </article>)}
         </div>}
-      {(tab === "attempts" ? attempts : reads).length > visible && <button className="button secondary load-more" onClick={() => setVisible((count) => count + 20)}>再看一些足迹（已显示 {visible} 条）</button>}
+      {(tab === "attempts" ? attempts : tab === "exams" ? examAttempts : reads).length > visible && <button className="button secondary load-more" onClick={() => setVisible((count) => count + 20)}>再看一些足迹（已显示 {visible} 条）</button>}
     </div>
   );
 }

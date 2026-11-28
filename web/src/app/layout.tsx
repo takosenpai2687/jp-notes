@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { AppProvider } from "@/components/app-provider";
 import { Shell } from "@/components/shell";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { currentUser } from "@/lib/server";
 import { loadProgress } from "@/lib/database";
 import { emptyProgress } from "@/lib/models";
+import { resolveCnCdnBaseUrlForHeaders } from "@/lib/exam-models";
 import "@fontsource-variable/nunito";
 import "./globals.css";
 
@@ -15,12 +17,15 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const user = await currentUser();
+  const [user, reqHeaders] = await Promise.all([currentUser(), headers()]);
   const progress = user ? await loadProgress(user.id) : emptyProgress();
+  const cnCdnBaseUrl = resolveCnCdnBaseUrlForHeaders(reqHeaders);
   return (
     <html lang="zh-CN" data-scroll-behavior="smooth">
       <body>
-        <AppProvider initialUser={user} initialProgress={progress}><Shell>{children}</Shell></AppProvider>
+        <AppProvider initialUser={user} initialProgress={progress} initialCnCdnBaseUrl={cnCdnBaseUrl}>
+          <Shell>{children}</Shell>
+        </AppProvider>
         <GoogleAnalytics />
       </body>
     </html>
