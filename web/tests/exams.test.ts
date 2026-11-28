@@ -12,6 +12,7 @@ import {
   resolveExamAssetUrl,
   resolveExamAudioBaseUrlForHeaders,
   resolveExamAudioUrl,
+  resolveExamPaperUrl,
 } from "../src/lib/exam-models.ts";
 import { createFreshExamDraft, parseExamDraft } from "../src/lib/exam-draft.ts";
 
@@ -209,5 +210,13 @@ test("Netlify geo audio routing sends CN visitors to Aliyun CDN and overseas vis
   assert.equal(
     resolveExamAssetUrl("N5", 2018, "r-q32-poster.webp"),
     "/api/exam-assets/n5/2018/r-q32-poster.webp",
+  );
+  assert.equal(
+    resolveExamPaperUrl("n4-2018", "abc123", "https://cn.example.com/"),
+    "https://cn.example.com/exams/papers/n4-2018.json?v=abc123",
+  );
+  assert.equal(
+    resolveExamPaperUrl("n4-2018", "abc123"),
+    "/api/exams/n4-2018",
   );
 });

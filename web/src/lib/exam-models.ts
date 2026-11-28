@@ -536,6 +536,18 @@ export function resolveExamAssetUrl(
   return `/api/exam-assets/${level.toLowerCase()}/${year}/${encodeURIComponent(filename)}`;
 }
 
+export function resolveExamPaperUrl(
+  examId: string,
+  version: string,
+  cnCdnBaseUrl?: string,
+): string {
+  const cdnBase = normalizeAudioBase(cnCdnBaseUrl);
+  if (cdnBase) {
+    return `${cdnBase}/exams/papers/${encodeURIComponent(examId)}.json?v=${encodeURIComponent(version)}`;
+  }
+  return `/api/exams/${encodeURIComponent(examId)}`;
+}
+
 // Rich-text inline micro-syntax token types
 export type ExamInlineToken =
   | { type: "text"; value: string }

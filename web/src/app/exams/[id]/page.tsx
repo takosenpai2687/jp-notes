@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ExamRunner } from "@/components/exam-runner";
 import { getExamPaper } from "@/lib/exams";
-import { resolveExamAudioBaseUrlForHeaders } from "@/lib/exam-models";
+import { resolveCnCdnBaseUrlForHeaders, resolveExamAudioBaseUrlForHeaders } from "@/lib/exam-models";
 import type { ExamMode } from "@/lib/exam-models";
 
 export const dynamic = "force-dynamic";
@@ -23,10 +23,13 @@ export default async function Page({
     ? query.sections.split(",").map((s) => s.trim()).filter(Boolean)
     : paper.sections.map((s) => s.id);
   const forceFresh = query.fresh === "1";
-  const audioBaseUrl = resolveExamAudioBaseUrlForHeaders(await headers());
+  const reqHeaders = await headers();
+  const cnCdnBaseUrl = resolveCnCdnBaseUrlForHeaders(reqHeaders);
+  const audioBaseUrl = resolveExamAudioBaseUrlForHeaders(reqHeaders);
   return (
     <ExamRunner
-      paper={paper}
+      paper={cnCdnBaseUrl ? undefined : paper}
+      examMeta={{ id: paper.id, title: paper.title, version: paper.version }}
       initialMode={mode}
       initialSections={requestedSections}
       forceFresh={forceFresh}

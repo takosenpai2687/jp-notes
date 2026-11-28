@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { levels } from "../src/lib/models.ts";
 import { getNoteContentRecords } from "../src/lib/content.ts";
+import { loadExams } from "../src/lib/exams.ts";
 
 const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const repoRoot = path.resolve(webRoot, "..");
@@ -81,17 +82,26 @@ for (const level of levels) {
   writeFileSync(path.join(notesDst, `${level.toLowerCase()}.json`), payload, "utf8");
 }
 
+// 5. Compiled Exam Paper JSONs (matching /api/exams/[id]): cdn-bundle/exams/papers/<examId>.json
+const papersDst = path.join(outRoot, "exams", "papers");
+mkdirSync(papersDst, { recursive: true });
+for (const paper of loadExams()) {
+  writeFileSync(path.join(papersDst, `${paper.id}.json`), JSON.stringify({ exam: paper }), "utf8");
+}
+
 const fmt = (bytes) => `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 const sAudio = dirStats(audioDst);
 const sAssets = dirStats(examAssetsDst);
+const sPapers = dirStats(papersDst);
 const sVocab = dirStats(vocabDst);
 const sNotes = dirStats(notesDst);
-const totalBytes = sAudio.bytes + sAssets.bytes + sVocab.bytes + sNotes.bytes;
-const totalFiles = sAudio.files + sAssets.files + sVocab.files + sNotes.files;
+const totalBytes = sAudio.bytes + sAssets.bytes + sPapers.bytes + sVocab.bytes + sNotes.bytes;
+const totalFiles = sAudio.files + sAssets.files + sPapers.files + sVocab.files + sNotes.files;
 
 console.log(`[tako-jp] Exported Aliyun OSS/CDN bundle to: ${outRoot}`);
 console.log(`  exams/audio/   : ${String(sAudio.files).padStart(3)} files | ${fmt(sAudio.bytes)}`);
 console.log(`  exams/assets/  : ${String(sAssets.files).padStart(3)} files | ${fmt(sAssets.bytes)}`);
+console.log(`  exams/papers/  : ${String(sPapers.files).padStart(3)} files | ${fmt(sPapers.bytes)}`);
 console.log(`  vocabulary/    : ${String(sVocab.files).padStart(3)} files | ${fmt(sVocab.bytes)}`);
 console.log(`  notes/         : ${String(sNotes.files).padStart(3)} files | ${fmt(sNotes.bytes)}`);
 console.log(`  TOTAL          : ${String(totalFiles).padStart(3)} files | ${fmt(totalBytes)}`);

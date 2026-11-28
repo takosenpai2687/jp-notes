@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { formatDuration } from "@/lib/models";
 import {
-  flattenExamQuestions, gradeExam, resolveExamAssetUrl,
+  flattenExamQuestions, gradeExam, resolveExamAssetUrl, resolveExamPaperUrl,
 } from "@/lib/exam-models";
 import type {
   ExamAttempt, ExamGroup, ExamMode, ExamPaper, ExamQuestion, ExamSection, ExamUnit,
@@ -57,21 +57,118 @@ function loadOrCreateDraft(
   return { draft: fresh, resumed: false };
 }
 
+interface ExamMeta {
+  id: string;
+  title: string;
+  version: string;
+}
+
+const paperCache = new Map<string, ExamPaper>();
+const paperInFlight = new Map<string, Promise<ExamPaper>>();
+
+async function fetchPaperFromUrl(url: string, sameOrigin: boolean): Promise<ExamPaper> {
+  const res = await fetch(url, sameOrigin ? { cache: "force-cache", credentials: "same-origin" } : { cache: "force-cache" });
+  if (!res.ok) throw new Error(`试卷加载失败（HTTP ${res.status}）`);
+  const data = (await res.json()) as { exam?: ExamPaper };
+  if (!data?.exam || !Array.isArray(data.exam.sections)) {
+    throw new Error("试卷数据格式异常");
+  }
+  return data.exam;
+}
+
+function loadExamPaperClient(meta: ExamMeta, cnCdnBaseUrl?: string): Promise<ExamPaper> {
+  const cacheKey = `${meta.id}:${meta.version}`;
+  const cached = paperCache.get(cacheKey);
+  if (cached) return Promise.resolve(cached);
+  const existing = paperInFlight.get(cacheKey);
+  if (existing) return existing;
+  const fallbackUrl = resolveExamPaperUrl(meta.id, meta.version);
+  const cdnUrl = cnCdnBaseUrl ? resolveExamPaperUrl(meta.id, meta.version, cnCdnBaseUrl) : undefined;
+  const req = (cdnUrl
+    ? fetchPaperFromUrl(cdnUrl, false).catch(() => fetchPaperFromUrl(fallbackUrl, true))
+    : fetchPaperFromUrl(fallbackUrl, true)
+  )
+    .then((loaded) => {
+      paperCache.set(cacheKey, loaded);
+      return loaded;
+    })
+    .finally(() => {
+      if (paperInFlight.get(cacheKey) === req) paperInFlight.delete(cacheKey);
+    });
+  paperInFlight.set(cacheKey, req);
+  return req;
+}
+
 export function ExamRunner({
-  paper,
+  paper: initialPaper,
+  examMeta,
   initialMode,
   initialSections,
   forceFresh,
   audioBaseUrl,
 }: {
-  paper: ExamPaper;
+  paper?: ExamPaper;
+  examMeta: ExamMeta;
   initialMode: ExamMode;
   initialSections: string[];
   forceFresh: boolean;
   audioBaseUrl?: string;
 }) {
-  const { user } = useApp();
+  const { user, cnCdnBaseUrl } = useApp();
   const scope = user?.id ?? "guest";
+  const cacheKey = `${examMeta.id}:${examMeta.version}`;
+  const [loadedState, setLoadedState] = useState<{ key: string; paper?: ExamPaper; error?: string }>(() => ({
+    key: cacheKey,
+    paper: initialPaper ?? paperCache.get(cacheKey),
+  }));
+  const [reloadTick, setReloadTick] = useState(0);
+  const paper = initialPaper ?? (loadedState.key === cacheKey ? loadedState.paper : paperCache.get(cacheKey));
+  const loadError = loadedState.key === cacheKey ? loadedState.error : undefined;
+
+  useEffect(() => {
+    if (paper) return;
+    let active = true;
+    void loadExamPaperClient({ id: examMeta.id, title: examMeta.title, version: examMeta.version }, cnCdnBaseUrl)
+      .then((fetched) => {
+        if (active) setLoadedState({ key: cacheKey, paper: fetched });
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setLoadedState({
+            key: cacheKey,
+            error: err instanceof Error ? err.message : "试卷加载失败，请稍后重试。",
+          });
+        }
+      });
+    return () => { active = false; };
+  }, [paper, examMeta.id, examMeta.title, examMeta.version, cnCdnBaseUrl, cacheKey, reloadTick]);
+
+  if (!paper) {
+    if (loadError) {
+      return (
+        <div className="empty-state" role="alert">
+          <h2>试卷拆封失败</h2>
+          <p>{loadError}</p>
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => {
+              setLoadedState({ key: cacheKey });
+              setReloadTick((t) => t + 1);
+            }}
+          >
+            重新加载试卷
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="loading-panel" role="status">
+        <span className="loading-cloud" /> 正在拆封 {examMeta.title} 试卷袋…
+      </div>
+    );
+  }
+
   return (
     <ExamSession
       key={`${paper.id}-${scope}-${forceFresh ? "fresh" : "resume"}`}
