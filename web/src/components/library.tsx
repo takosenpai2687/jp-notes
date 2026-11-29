@@ -13,7 +13,7 @@ import { NoteLink } from "./note-link";
 import { ContentTransition } from "./content-transition";
 import { NoteLoading } from "./note-loading";
 import { NoteReader } from "./note-reader";
-import { fetchNotes, getCachedNotes } from "@/lib/notes-client";
+import { fetchNotes, getCachedNotes, getPersistedNotes } from "@/lib/notes-client";
 import type { Note } from "@/lib/models";
 import type { NoteContent } from "@/lib/note-content";
 
@@ -28,7 +28,7 @@ const headings = {
 export function Library({ section, level, catalog, initialNote, selectedNoteId, detail = false }: {
   section: Section; level: Level; catalog: Catalog; initialNote?: Note; selectedNoteId?: string; detail?: boolean;
 }) {
-  const { progress, loading, setPreferredLevel } = useApp();
+  const { progress, loading, setPreferredLevel, cnCdnBaseUrl } = useApp();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [localNoteId, setLocalNoteId] = useState<string | undefined>();
@@ -52,7 +52,13 @@ export function Library({ section, level, catalog, initialNote, selectedNoteId, 
   useEffect(() => {
     if (section !== "notes") return;
     let active = true;
-    void fetchNotes(level).then((payload) => {
+    void Promise.resolve(getPersistedNotes(level)).then((persisted) => {
+      if (active && persisted) {
+        setNoteContents((current) => current ?? persisted.notes);
+        setNotesLoadError(false);
+      }
+    });
+    void fetchNotes(level, cnCdnBaseUrl).then((payload) => {
       if (active) {
         setNoteContents(payload.notes);
         setNotesLoadError(false);
@@ -63,7 +69,7 @@ export function Library({ section, level, catalog, initialNote, selectedNoteId, 
       setNotesLoadError(true);
     });
     return () => { active = false; };
-  }, [section, level, notesReload]);
+  }, [section, level, notesReload, cnCdnBaseUrl]);
   const heading = headings[section];
   const activeNote = noteContents
     ? noteContents.find((note) => note.id === activeNoteId)

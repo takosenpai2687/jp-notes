@@ -13,6 +13,7 @@
     "test": "node --experimental-strip-types --test tests/core.test.ts tests/database.test.ts tests/deployment.test.ts tests/notes-cache.test.ts tests/vocabulary.test.ts tests/speech.test.ts tests/speech-server.test.ts tests/exams.test.ts",
     "test:e2e": "playwright test",
     "export:cdn": "node --experimental-strip-types scripts/export-cdn-bundle.mjs",
+    "export:notes": "node --experimental-strip-types scripts/export-notes-cdn.mjs",
     "db:import:sqlite": "node --experimental-strip-types scripts/import-sqlite.ts"
   },
   "dependencies": {
