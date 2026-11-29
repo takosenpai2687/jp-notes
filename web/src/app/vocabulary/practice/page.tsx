@@ -8,6 +8,8 @@ export const dynamic = "force-dynamic";
 export default async function Page({ searchParams }: { searchParams: Promise<{ level?: string | string[] }> }) {
   const { level = "N5" } = await searchParams;
   if (typeof level !== "string" || !isLevel(level)) notFound();
-  const words = sampleWords(getVocabulary(level)).map(({ id, word, reading, romaji, meanings }) => ({ id, word, reading, romaji, meanings }));
+  const words = sampleWords(getVocabulary(level)).map(({ id, word, reading, romaji, meanings, meaningsZh }) => ({
+    id, word, reading, romaji, meanings, meaningsZh,
+  }));
   return <VocabularyPractice level={level} words={words} />;
 }

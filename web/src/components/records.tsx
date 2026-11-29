@@ -94,7 +94,15 @@ export function Records({ catalog, vocabularyLabels }: { catalog: Catalog; vocab
             </div>
             <div className="record-breakdown">
               <strong>{attempt.correct} / {attempt.total} 正确（{attempt.percent}%）</strong>
-              <span>{attempt.estimatedScore ? (attempt.estimatedScore.passed ? "估算已达合格线" : `估算未达合格线（${attempt.estimatedScore.passTotal}）`) : `练习 ${attempt.sectionIds.length} 个科目段`}</span>
+              <span>
+                {attempt.estimatedScore
+                  ? attempt.estimatedScore.passed
+                    ? `总分与单科均达线（${attempt.estimatedScore.buckets.map((b) => `${b.score}/${b.passMin}`).join(" · ")}）`
+                    : attempt.estimatedScore.total >= attempt.estimatedScore.passTotal
+                      ? `总分达标，单科未过线（${attempt.estimatedScore.buckets.map((b) => `${b.score}/${b.passMin}`).join(" · ")}）`
+                      : `估算未达合格线（总分 ≥${attempt.estimatedScore.passTotal} · 单科 ${attempt.estimatedScore.buckets.map((b) => `${b.score}/${b.passMin}`).join(" · ")}）`
+                  : `练习 ${attempt.sectionIds.length} 个科目段`}
+              </span>
             </div>
             <div className="record-exam-actions">
               <Link href={`/exams/${attempt.examId}?attempt=${encodeURIComponent(attempt.id)}`} prefetch={false} className="record-retry record-review-btn">

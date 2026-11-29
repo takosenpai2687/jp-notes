@@ -293,8 +293,19 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
                         <strong><Clock3 size={14} /> {exam.totalMinutes} 分</strong>
                       </div>
                       <div>
-                        <span>及格基准</span>
-                        <strong><Award size={14} /> {exam.passTotal} / 180</strong>
+                        <span>总分及格线</span>
+                        <strong><Award size={14} /> ≥ {exam.passTotal} / 180</strong>
+                      </div>
+                      <div className="exam-stub-passmins">
+                        <span>单科最低及格线（一票否决）</span>
+                        <ul>
+                          {exam.scoringBuckets.map((b) => (
+                            <li key={b.id}>
+                              <span>{b.labelZh}</span>
+                              <b>≥ {b.passMin} / {b.max}</b>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                       <div>
                         <span>历史最佳</span>

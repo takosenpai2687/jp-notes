@@ -33,11 +33,15 @@ export function VocabularyDetail({ word }: { word: VocabularyWord }) {
       <p className="vocab-romaji">{word.romaji}</p>
       <div className="vocab-pos">{[...new Set(word.pos.map((pos) => verbClassLabel(pos) ?? posLabels[pos] ?? pos))].map((label) => <span key={label}>{label}</span>)}</div>
     </header>
-    <section className="vocab-meanings" aria-label="英文释义">
+    <section className="vocab-meanings" aria-label="中英文释义">
       <h3>释义</h3>
-      <ul>{word.meanings.map((meaning, index) => <li key={`${index}-${meaning}`}>
-        <p lang="en">{meaning}</p>
-      </li>)}</ul>
+      <ul>{word.meanings.map((meaning, index) => {
+        const zh = word.meaningsZh?.[index];
+        return <li key={`${index}-${meaning}`}>
+          {zh && <p className="vocab-meaning-zh">{zh}</p>}
+          <p className={zh ? "vocab-meaning-en" : undefined} lang="en">{meaning}</p>
+        </li>;
+      })}</ul>
     </section>
     {!!word.other_forms?.length && <p className="vocab-other"><span>其他写法</span> <span lang="ja">{word.other_forms.join(" · ")}</span></p>}
     {!!word.other_readings?.length && <p className="vocab-other"><span>其他读音</span> <span lang="ja">{word.other_readings.join(" · ")}</span></p>}
@@ -47,6 +51,7 @@ export function VocabularyDetail({ word }: { word: VocabularyWord }) {
           <SpeechButton key={`${word.id}-${example.tatoeba_id}`} target={{ level: word.level, wordId: word.id, kind: "example", exampleId: example.tatoeba_id }} label={`例句：${example.ja}`} />
           <p lang="ja"><Furigana value={example.furigana ?? example.ja} /></p>
         </div>
+        {example.zh && <p className="vocab-example-zh">{example.zh}</p>}
         <p lang="en">{example.en}</p>
         <a href={`https://tatoeba.org/sentences/show/${example.tatoeba_id}`} target="_blank" rel="noreferrer">Tatoeba #{example.tatoeba_id}</a>
       </div>) : <p className="muted">此词暂未收录例句。</p>}

@@ -155,8 +155,10 @@ export function ExamResultReport({
             <h2>
               {est
                 ? est.passed
-                  ? "恭喜！本次表现已达官方合格线"
-                  : "离合格线只差一点点，复盘后更稳！"
+                  ? "恭喜！总分与各单科均已达官方合格线"
+                  : est.total >= est.passTotal
+                    ? "总分已达标，但有单科未达最低及格线，补强弱项就稳了！"
+                    : "离合格线只差一点点，复盘后更稳！"
                 : attempt.percent >= 80
                   ? "这片考场海域，已被你稳稳拿下！"
                   : "每一次认真模考，都是实力的刻度。"}
@@ -165,9 +167,10 @@ export function ExamResultReport({
               <div className="exam-est-score-box">
                 <div className="exam-est-total">
                   <span>参考估算总分</span>
-                  <strong>{est.total} <small>/ 180（合格线 {est.passTotal}）</small></strong>
+                  <strong>{est.total} <small>/ 180（总分及格线 ≥ {est.passTotal}）</small></strong>
                 </div>
                 <p className="exam-est-disclaimer">
+                  单科最低及格线：{est.buckets.map((b) => `${b.labelZh} ≥ ${b.passMin}/${b.max}`).join(" · ")}（须同时满足）。
                   ※ 按各评分域正确率等比换算，仅供考前摸底参考，非 JLPT 官方 IRT 尺度分。
                 </p>
               </div>

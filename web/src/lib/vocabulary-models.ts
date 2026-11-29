@@ -4,11 +4,11 @@ export const vocabularyLevels = ["N5", "N4", "N3", "N2", "N1"] as const;
 export type VocabularyLevel = (typeof vocabularyLevels)[number];
 // Keep these in sync with the upstream JSON; they also version the immutable browser/CDN cache.
 export const vocabularyFingerprints: Record<VocabularyLevel, string> = {
-  N5: "7ac633cdd24c437736794826771cb550d881f034bdb9c6c21df196b52373a078",
-  N4: "1c9ca416712896080f2c3dcf27a6739b1cadb6f6820f59dad2b28c3970a81be6",
-  N3: "aa1a6bf8c4921d1f46b063026336b4e5e8515d58b6e914353323e7b520f2da6c",
-  N2: "8f0ee6d4cac70ae8febbea8630db289ff9af2a0df4666ac34839ac2807dbd463",
-  N1: "824c4f22b813616fe68d7753a9abf3c8e31a11be154d96ebd49b41c9fdd558e8",
+  N5: "32b291f40c1424d6e0658500ac772fc0fea8aa8cc0cca077a1921a1caa73fc9f",
+  N4: "66b173c0d36c2c86a76538720895dfd9bd52eb85944132ff6e09ed66d0285a16",
+  N3: "1563eaa994c92674af84d02224da970d11ac73235c95b7ca8c78195d0016b099",
+  N2: "ffdbe73df3609954624f0af491aac8b30ec9d9520dd1887584f186120afedcab",
+  N1: "78e69a8581f391f85cab0c87d44f195235a12cf0c871c91bdd8efde1f6d30c89",
 };
 export const vocabularySchema = z.object({
   id: z.string().min(1),
@@ -16,18 +16,19 @@ export const vocabularySchema = z.object({
   reading: z.string().min(1),
   romaji: z.string(),
   meanings: z.array(z.string().min(1)).min(1),
+  meaningsZh: z.array(z.string().min(1)).min(1).optional(),
   level: z.enum(vocabularyLevels),
   pos: z.array(z.string()).default([]),
   jmdict_id: z.number().nullable().optional(),
   other_forms: z.array(z.string()).optional(),
   other_readings: z.array(z.string()).optional(),
   examples: z.array(z.object({
-    ja: z.string(), en: z.string(),
+    ja: z.string(), en: z.string(), zh: z.string().optional(),
     furigana: z.string().optional(), tatoeba_id: z.number(),
   })).default([]),
 });
 export type VocabularyWord = z.infer<typeof vocabularySchema>;
-export type VocabularySummary = Pick<VocabularyWord, "id" | "word" | "reading" | "romaji" | "meanings">;
+export type VocabularySummary = Pick<VocabularyWord, "id" | "word" | "reading" | "romaji" | "meanings" | "meaningsZh">;
 export const kanaGroups = ["あ", "か", "さ", "た", "な", "は", "ま", "や", "ら", "わ", "其他"] as const;
 const basicKanaRows = [
   ["あ", "い", "う", "え", "お"], ["か", "き", "く", "け", "こ"],

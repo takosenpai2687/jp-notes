@@ -22,8 +22,9 @@ test("N5–N1 vocabulary preserves the complete original English datasets and gr
     for (const word of words) {
       assert.equal(word.level, level);
       assert.ok(word.word && word.reading && word.romaji && word.meanings.length);
+      assert.ok(word.meaningsZh && word.meaningsZh.length === word.meanings.length, `${word.id} missing aligned meaningsZh`);
       for (const example of word.examples) {
-        assert.ok(example.ja && example.en && example.tatoeba_id);
+        assert.ok(example.ja && example.en && example.zh && example.tatoeba_id, `${word.id} example ${example.tatoeba_id} missing zh`);
       }
       const current = kanaGroups.indexOf(kanaGroup(word.reading));
       assert.ok(current >= previous);

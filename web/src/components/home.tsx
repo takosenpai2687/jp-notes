@@ -14,10 +14,10 @@ export interface HomeCatalog {
 }
 
 const islands = [
-  { kind: "notes", title: "笔记森林", subtitle: "ひとつずつ、わかる。", description: "走进语法的小森林，\n让知识变成风景。", action: "翻开笔记", tag: "NOTES", icon: BookOpen },
-  { kind: "quiz", title: "语法试炼", subtitle: "ちょっと、チャレンジ。", description: "知识变成小小闯关，\n每次尝试，都算数。", action: "开始挑战", tag: "QUIZ", icon: Flag },
-  { kind: "vocabulary", title: "单词花园", subtitle: "ことばの種を、まこう。", description: "种下一颗词语种子，\n长成能表达的世界。", action: "探索花园", tag: "WORDS", icon: Leaf },
-  { kind: "exams", title: "真题远征", subtitle: "いざ、本番の空へ。", description: "领一张准考证走进考场，\n分段计时、涂卡、听解全还原。", action: "开启远征", tag: "PAST PAPERS", icon: Sparkles },
+  { kind: "notes", title: "笔记森林", subtitle: "ひとつずつ、わかる。", action: "翻开笔记", tag: "NOTES", icon: BookOpen },
+  { kind: "quiz", title: "语法试炼", subtitle: "ちょっと、チャレンジ。", action: "开始挑战", tag: "QUIZ", icon: Flag },
+  { kind: "vocabulary", title: "单词花园", subtitle: "ことばの種を、まこう。", action: "探索花园", tag: "WORDS", icon: Leaf },
+  { kind: "exams", title: "真题远征", subtitle: "いざ、本番の空へ。", action: "开启远征", tag: "PAST PAPERS", icon: Sparkles },
 ] as const;
 
 export function Home({ catalog }: { catalog: HomeCatalog }) {
@@ -63,7 +63,6 @@ export function Home({ catalog }: { catalog: HomeCatalog }) {
                 <div className="island-copy">
                   <div className="island-card-meta"><span><island.icon size={14} /> {island.tag}</span></div>
                   <h3>{island.title}</h3><p className="island-japanese">{island.subtitle}</p>
-                  <p className="island-description">{island.description}</p>
                   <div className="island-action"><strong>{island.action} <ArrowRight size={16} /></strong>
                     <span>{island.kind === "vocabulary" ? `${level} · 五十音浏览 / 随机抽背` : island.kind === "exams" ? (count > 0 ? `${level} · ${count} 套官方真题` : `${level} · 真题整理中`) : `${level} · ${count} ${island.kind === "quiz" ? "份测验" : "篇笔记"}`}</span></div>
                 </div>

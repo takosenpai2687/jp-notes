@@ -125,7 +125,7 @@ export function Vocabulary({ level: initialLevel, initialWordId, explicitSelecti
   const filtered = useMemo(() => {
     const search = normalizeKana(query.trim()).toLowerCase();
     return words.filter((word) => (group === "all" || (group === "其他" ? !kanaRows.some((row) => row.some((kana) => kana === initialKana(word.reading))) : initialKana(word.reading) === group))
-      && (!search || normalizeKana([word.word, word.reading, word.romaji, ...word.meanings].join(" ")).toLowerCase().includes(search)));
+      && (!search || normalizeKana([word.word, word.reading, word.romaji, ...word.meanings, ...(word.meaningsZh ?? [])].join(" ")).toLowerCase().includes(search)));
   }, [words, group, query]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / 20));
   if (levelLoaded && explicitSelection && !selected) notFound();
@@ -150,7 +150,7 @@ export function Vocabulary({ level: initialLevel, initialWordId, explicitSelecti
       : !levelLoaded ? <div className="vocab-loading" role="status" aria-busy="true"><span />正在载入 {level} 单词…</div>
       : <div className="vocab-workspace">
         <section className="vocab-list-pane" aria-label="单词列表">
-          <label className="search-field"><Search size={17} /><input aria-label="搜索单词" placeholder="单词、读音或英文" value={query} onChange={(event) => { setQuery(event.target.value); setGroup("all"); setPage(1); }} />
+          <label className="search-field"><Search size={17} /><input aria-label="搜索单词" placeholder="单词、读音、中文或英文" value={query} onChange={(event) => { setQuery(event.target.value); setGroup("all"); setPage(1); }} />
             {query && <button aria-label="清空搜索" onClick={() => { setQuery(""); setPage(1); }}><X size={15} /></button>}</label>
           <KanaDirectory selected={group} counts={groups} onSelect={(kana) => { setGroup(kana); setQuery(""); setPage(1); }} />
           <p className="vocab-list-count" role="status">{filtered.length} / {words.length} 词</p>

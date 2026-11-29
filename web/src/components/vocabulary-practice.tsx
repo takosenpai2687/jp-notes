@@ -70,7 +70,14 @@ function PracticeRound({ level, words }: { level: VocabularyLevel; words: Vocabu
               </motion.div>
             </AnimatePresence>
           </div>
-          <p className="vocab-prompt-meaning" lang="en">{word.meanings.join("; ")}</p>
+          {word.meaningsZh?.length ? (
+            <div className="vocab-prompt-meanings">
+              <p className="vocab-prompt-meaning-zh">{word.meaningsZh.join("；")}</p>
+              <p className="vocab-prompt-meaning" lang="en">{word.meanings.join("; ")}</p>
+            </div>
+          ) : (
+            <p className="vocab-prompt-meaning" lang="en">{word.meanings.join("; ")}</p>
+          )}
           <button className="button secondary" aria-controls="practice-reading" aria-expanded={revealed} onClick={() => setRevealed((value) => !value)}>
             {revealed ? <EyeOff size={18} /> : <Eye size={18} />}{revealed ? "隐藏读音" : "查看读音"}
           </button>

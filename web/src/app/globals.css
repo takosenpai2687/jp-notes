@@ -139,21 +139,21 @@ button:disabled { opacity: .6; }
 .section-spark { font-size: 16px; color: #7baec7; }
 .section-line > span { display: flex; gap: 7px; align-items: center; color: #748a9a; font-size: var(--fs-meta); }
 .island-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.island-card { border-radius: 25px; min-height: 236px; position: relative; isolation: isolate; overflow: hidden; box-shadow: 0 4px 0 var(--card-edge), 0 10px 24px #618dac09; }
+.island-card { border-radius: 25px; min-height: 192px; position: relative; isolation: isolate; overflow: hidden; box-shadow: 0 4px 0 var(--card-edge), 0 10px 24px #618dac09; }
 .island-quiz { --card-edge: #d2eaf7; --card-ink: #257ca5; --card-art: #8bc7e4; background: linear-gradient(120deg, #e6f4ff 4%, #dff2fd 60%, #d3ecfb); }
 .island-notes { --card-edge: #d9eae1; --card-ink: #3d826c; --card-art: #96cead; background: linear-gradient(120deg, #edf7ef, #e5f2e9 65%, #ddeddf); }
 .island-exams { --card-edge: #f0dfd4; --card-ink: #a46d4a; --card-art: #e0b092; background: linear-gradient(120deg, #fff2e8, #fcecdf 60%, #f6e5d6); }
 .island-vocabulary { --card-edge: #eee5c7; --card-ink: #928044; --card-art: #decc88; background: linear-gradient(120deg, #fdf8e6, #f9f2da 60%, #f5ebc9); }
 .island-card::after { content: ""; position: absolute; width: 245px; height: 245px; border-radius: 50%; right: -80px; bottom: -100px; border: 1px solid #ffffff70; z-index: -1; box-shadow: 0 0 0 35px #ffffff18, 0 0 0 70px #ffffff10; }
-.island-card-link { display: block; height: 100%; min-height: inherit; padding: 23px 26px 22px; position: relative; }
-.island-copy { position: relative; z-index: 2; width: 62%; }
+.island-card-link { display: flex; flex-direction: column; height: 100%; min-height: inherit; padding: 23px 26px 22px; position: relative; }
+.island-copy { position: relative; z-index: 2; width: 62%; flex: 1; display: flex; flex-direction: column; }
 .island-card-meta { display: flex; align-items: center; gap: 10px; min-height: 20px; }
 .island-card-meta > span:first-child { display: flex; align-items: center; gap: 6px; font-size: var(--fs-meta); font-weight: 850; letter-spacing: .11em; color: var(--card-ink); }
 .coming-chip { font-size: var(--fs-meta); color: var(--card-ink); background: #ffffff65; padding: 2px 6px; border: 1px solid #ffffffa1; border-radius: 5px; white-space: nowrap; }
 .island-card h3 { font-size: 27px; font-weight: 850; letter-spacing: -.045em; margin: 12px 0 3px; color: var(--ink); }
 .island-japanese { color: var(--card-ink); font-size: var(--fs-meta); letter-spacing: .02em; }
 .island-description { color: #567184; font-size: 13px; line-height: 1.9; white-space: pre-line; margin-top: 13px; }
-.island-action { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 15px; margin-top: 19px; }
+.island-action { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 15px; margin-top: auto; padding-top: 22px; }
 .island-action strong { display: flex; align-items: center; gap: 7px; color: var(--card-ink); font-size: 13px; font-weight: 850; }
 .island-action > span { color: #637d89; font-size: var(--fs-meta); }
 .arrow-circle { position: absolute; width: 31px; height: 31px; border-radius: 50%; top: 20px; right: 20px; color: var(--card-ink); border: 1px solid #fff9; background: #ffffff60; display: grid; place-items: center; }
@@ -551,8 +551,8 @@ kbd { font-family: "Nunito Variable", sans-serif; background: white; border: 1px
 @media (min-width: 1700px) {
   .sidebar { width: 248px; padding-left: 23px; padding-right: 23px; }
   .workspace { margin-left: 248px; }
-  .island-card { min-height: 267px; }
-  .island-card-link { padding: 28px 32px; }
+  .island-card { min-height: 214px; }
+  .island-card-link { padding: 26px 32px; }
   .island-card h3 { font-size: 31px; }
   .island-art { right: 32px; transform: scale(1.1); bottom: 10px; }
   .island-description { font-size: 12px; margin-top: 18px; }
@@ -612,7 +612,7 @@ kbd { font-family: "Nunito Variable", sans-serif; background: white; border: 1px
   .voyage-label { gap: 10px; }.voyage-label > div > span { display: none; }.route-symbol { width: 30px; height: 30px; border-radius: 10px; }
   .voyage-label strong { font-size: 13px; }.level-track { width: 100%; max-width: none; margin: 0; padding: 0; }
   .section-line > span { display: none; }.section-line h2 { font-size: 13px; }
-  .island-grid { gap: 16px; }.island-card { min-height: 284px; border-radius: 21px; }
+  .island-grid { gap: 16px; }.island-card { min-height: 210px; border-radius: 21px; }
   .island-card-link { padding: 21px; }.island-copy { width: 100%; }.island-card h3 { font-size: 26px; margin-top: 12px; }
   .island-description { font-size: var(--fs-meta); margin-top: 12px; line-height: 1.9; }
   .island-action { margin-top: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
@@ -655,7 +655,7 @@ kbd { font-family: "Nunito Variable", sans-serif; background: white; border: 1px
   .main-content { padding-left: 16px; padding-right: 16px; }.topbar { padding-left: 16px; padding-right: 16px; }
   .home-heading { margin-bottom: 19px; }.home-heading h1 { font-size: 28px; }.home-heading .eyebrow { font-size: var(--fs-meta); }.heading-spark { font-size: 23px; margin-left: 8px; vertical-align: 7px; }
   .home-cloud { display: none; }.home-heading .intro-description { font-size: var(--fs-meta); }.home-heading h1 { margin-top: 13px; }
-  .island-grid { gap: 14px; }.island-card { min-height: 282px; border-radius: 19px; }.island-card-link { padding: 19px 16px; }.island-card h3 { font-size: 23px; }
+  .island-grid { gap: 14px; }.island-card { min-height: 204px; border-radius: 19px; }.island-card-link { padding: 19px 16px; }.island-card h3 { font-size: 23px; }
   .island-japanese { font-size: var(--fs-meta); }.island-card-meta { gap: 5px; }.island-card-meta > span:first-child { letter-spacing: .04em; font-size: var(--fs-meta); }
   .island-card-meta > span:first-child > svg { display: none; }.coming-chip { font-size: var(--fs-meta); }.arrow-circle { top: 13px; right: 12px; width: 23px; height: 23px; }
   .island-description { font-size: var(--fs-meta); line-height: 2; margin-top: 13px; }.island-action { margin-top: 15px; }.island-action strong { font-size: var(--fs-meta); }.island-art { transform: scale(.52); right: -6px; bottom: -2px; }
@@ -879,6 +879,12 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 .vocab-detail h3 { font-size: 16px; font-weight: 800; margin-bottom: 14px; }
 .vocab-meanings ul { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
 .vocab-meanings li > p:first-child { font-size: 18px; font-weight: 650; color: #264e65; }
+.vocab-meaning-zh { font-size: 18px; font-weight: 700; color: #224a62; line-height: 1.65; }
+.vocab-meaning-en { font-size: 13.5px; color: #647f91; margin-top: 2px; line-height: 1.55; }
+.vocab-example-zh { font-size: 15px; font-weight: 600; color: #284f66; margin-top: 4px; }
+.vocab-prompt-meanings { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 24px; max-width: 56ch; }
+.vocab-prompt-meanings .vocab-prompt-meaning { margin-bottom: 0; font-size: 14px; color: #6c8596; }
+.vocab-prompt-meaning-zh { font-size: 20px; font-weight: 750; color: #234b63; line-height: 1.55; overflow-wrap: anywhere; }
 .vocab-other { font-size: 14px; line-height: 1.8; margin-top: 9px; }
 .vocab-other > span:first-child { font-size: 12px; color: #587386; margin-right: 12px; }
 .vocab-examples { margin-top: 30px; }
@@ -1040,7 +1046,7 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
   .voyage-bar { min-height: 76px; padding-top: 12px; padding-bottom: 12px; }
   .section-line { margin-top: 18px; margin-bottom: 12px; }
   .island-grid { gap: 16px; }
-  .island-card { min-height: 216px; }
+  .island-card { min-height: 176px; }
   .island-card-link { padding-top: 18px; padding-bottom: 18px; }
   .island-card h3 { font-size: 25px; margin-top: 8px; }
   .island-description { margin-top: 9px; }
@@ -1293,6 +1299,32 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 .exam-stub-meta > div:last-child { border-bottom: 0; padding-bottom: 0; }
 .exam-stub-meta span { font-size: 12px; color: #7e6958; }
 .exam-stub-meta strong { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; color: var(--ink); font-weight: 800; }
+.exam-stub-meta > .exam-stub-passmins {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.exam-stub-passmins ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.exam-stub-passmins li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #fffdf9;
+  border: 1px solid #f0e1d1;
+}
+.exam-stub-passmins li span { color: #5b6d7c; font-size: 11px; }
+.exam-stub-passmins li b { color: var(--exam-ink-deep); font-weight: 850; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .exam-stub-tip { font-size: 12px; color: #8c7563; line-height: 1.65; text-align: center; }
 
 /* Exam Runner */

@@ -181,6 +181,13 @@ export interface ExamSummary {
   questionCount: number;
   totalMinutes: number;
   passTotal: number;
+  scoringBuckets: {
+    id: string;
+    label: string;
+    labelZh: string;
+    max: number;
+    passMin: number;
+  }[];
   sections: {
     id: string;
     title: string;
@@ -297,6 +304,9 @@ export function summarizeExamPaper(paper: ExamPaper): ExamSummary {
     questionCount: paper.questionCount,
     totalMinutes: paper.totalMinutes,
     passTotal: paper.scoring.passTotal,
+    scoringBuckets: paper.scoring.buckets.map(({ id, label, labelZh, max, passMin }) => ({
+      id, label, labelZh, max, passMin,
+    })),
     sections: paper.sections.map((section) => {
       const domains = [...new Set(section.groups.map((g) => g.domain))];
       const questionCount = section.groups.reduce(
