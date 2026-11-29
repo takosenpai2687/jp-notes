@@ -1,25 +1,104 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, BookCheck, Check, Clock3, Download, Flag, Footprints, Trophy } from "lucide-react";
 import { useApp } from "./app-provider";
 import { Arrival, EmptyState } from "./ui";
 import { formatDate, formatDuration, levels } from "@/lib/models";
-import type { Catalog } from "@/lib/models";
+import type { Level } from "@/lib/models";
+import { vocabularyFingerprints, vocabularyLevels } from "@/lib/vocabulary-models";
+import type { VocabularyLevel } from "@/lib/vocabulary-models";
 
-export function Records({ catalog, vocabularyLabels }: { catalog: Catalog; vocabularyLabels: Record<string, string> }) {
-  const { user, progress, loading, error, openAuth } = useApp();
+function isVocabularyLevel(value: string): value is VocabularyLevel {
+  return (vocabularyLevels as readonly string[]).includes(value);
+}
+
+export type RecordNoteSummary = { id: string; title: string; level: Level };
+
+const labelCache = new Map<VocabularyLevel, Record<string, string>>();
+const labelRequests = new Map<string, Promise<Record<string, string>>>();
+
+async function fetchLabelsFromUrl(url: string, level: VocabularyLevel): Promise<Record<string, string>> {
+  const response = await fetch(url, { cache: "force-cache" });
+  if (!response.ok) throw new Error(`词库 ${level} 加载失败（HTTP ${response.status}）`);
+  const data: unknown = await response.json();
+  if (!Array.isArray(data)) throw new Error(`词库 ${level} 格式无效`);
+  const labels: Record<string, string> = {};
+  for (const item of data) {
+    if (item && typeof item === "object" && typeof item.id === "string" && typeof item.word === "string") {
+      labels[`${level}-${item.id}`] = item.word;
+    }
+  }
+  return labels;
+}
+
+function loadVocabularyLabels(level: VocabularyLevel, cnCdnBaseUrl?: string): Promise<Record<string, string>> {
+  const cached = labelCache.get(level);
+  if (cached) return Promise.resolve(cached);
+  const version = vocabularyFingerprints[level];
+  const key = `${level}:${version}:${cnCdnBaseUrl ?? ""}`;
+  const inFlight = labelRequests.get(key);
+  if (inFlight) return inFlight;
+  const fallbackUrl = `/api/vocabulary/${level}/${version}`;
+  const cdnUrl = cnCdnBaseUrl
+    ? `${cnCdnBaseUrl.replace(/\/+$/, "")}/vocabulary/${level.toLowerCase()}.json?v=${encodeURIComponent(version)}`
+    : undefined;
+  const request = (cdnUrl
+    ? fetchLabelsFromUrl(cdnUrl, level).catch(() => fetchLabelsFromUrl(fallbackUrl, level))
+    : fetchLabelsFromUrl(fallbackUrl, level)
+  ).then((labels) => {
+    labelCache.set(level, labels);
+    return labels;
+  }).finally(() => {
+    if (labelRequests.get(key) === request) labelRequests.delete(key);
+  });
+  labelRequests.set(key, request);
+  return request;
+}
+
+export function Records({ notes }: { notes: RecordNoteSummary[] }) {
+  const { user, progress, loading, error, openAuth, cnCdnBaseUrl } = useApp();
   const [tab, setTab] = useState<"attempts" | "exams" | "reads">("attempts");
   const [level, setLevel] = useState("all");
   const [visible, setVisible] = useState(20);
   const [visibleVocabulary, setVisibleVocabulary] = useState(20);
+  const [vocabularyLabels, setVocabularyLabels] = useState<Record<string, string>>({});
+  const [loadedVocabLevels, setLoadedVocabLevels] = useState<Partial<Record<VocabularyLevel, boolean>>>({});
+
+  const neededVocabLevels = useMemo(() => {
+    const set = new Set<VocabularyLevel>();
+    for (const attempt of progress.vocabularyAttempts.slice(0, visibleVocabulary)) {
+      if (isVocabularyLevel(attempt.level) && attempt.answers.some((answer) => !answer.known)) {
+        set.add(attempt.level);
+      }
+    }
+    return [...set];
+  }, [progress.vocabularyAttempts, visibleVocabulary]);
+
+  useEffect(() => {
+    if (!neededVocabLevels.length) return;
+    let active = true;
+    for (const vocabLevel of neededVocabLevels) {
+      void loadVocabularyLabels(vocabLevel, cnCdnBaseUrl).then((labels) => {
+        if (!active) return;
+        setVocabularyLabels((prev) => ({ ...prev, ...labels }));
+        setLoadedVocabLevels((prev) => (prev[vocabLevel] ? prev : { ...prev, [vocabLevel]: true }));
+      }).catch((err: unknown) => {
+        if (!active) return;
+        console.warn(`[tako-jp] Failed to load vocabulary labels for ${vocabLevel}:`, err);
+        setLoadedVocabLevels((prev) => (prev[vocabLevel] ? prev : { ...prev, [vocabLevel]: true }));
+      });
+    }
+    return () => { active = false; };
+  }, [neededVocabLevels, cnCdnBaseUrl]);
+
   const totalQuestions = progress.attempts.reduce((sum, attempt) => sum + attempt.total, 0);
   const totalCorrect = progress.attempts.reduce((sum, attempt) => sum + attempt.correct, 0);
   const average = totalQuestions ? Math.round(totalCorrect / totalQuestions * 100) : null;
   const attempts = progress.attempts.filter((attempt) => level === "all" || attempt.level === level);
   const examAttempts = (progress.examAttempts ?? []).filter((attempt) => level === "all" || attempt.level === level);
-  const reads = progress.reads.map((read) => ({ ...read, note: catalog.notes.find((note) => note.id === read.noteId) }))
+  const reads = progress.reads.map((read) => ({ ...read, note: notes.find((note) => note.id === read.noteId) }))
     .filter((read) => level === "all" || read.note?.level === level);
   const dates = Array.from({ length: 7 }, (_, index) => {
     const date = new Date();
@@ -55,13 +134,20 @@ export function Records({ catalog, vocabularyLabels }: { catalog: Catalog; vocab
         </section>
       </Arrival>
       <section className="vocab-history" aria-label="单词抽背记录">
-        <div className="card-title-row"><h2>单词抽背 <span>自评</span></h2><Link href="/vocabulary">去抽背 <ArrowRight size={16} /></Link></div>
+        <div className="card-title-row"><h2>单词抽背 <span>自评</span></h2><Link href="/vocabulary" prefetch={false}>去抽背 <ArrowRight size={16} /></Link></div>
         {progress.vocabularyAttempts.length ? <ul>{progress.vocabularyAttempts.slice(0, visibleVocabulary).map((attempt) =>
           <li key={attempt.id}><strong>{attempt.level} · 认识 {attempt.known} / {attempt.total}</strong>
             <span>{formatDate(attempt.completedAt)} · {formatDuration(attempt.durationSeconds)}</span>
             <div>{attempt.answers.filter((answer) => !answer.known).length ? <>
-              <span>待复习</span>{attempt.answers.filter((answer) => !answer.known).map((answer) =>
-                <Link key={answer.wordId} href={`/vocabulary?level=${attempt.level}&word=${answer.wordId}`}>{vocabularyLabels[`${attempt.level}-${answer.wordId}`] ?? "已归档单词"}</Link>)}
+              <span>待复习</span>{attempt.answers.filter((answer) => !answer.known).map((answer) => {
+                const label = vocabularyLabels[`${attempt.level}-${answer.wordId}`];
+                const isLoaded = isVocabularyLevel(attempt.level) ? loadedVocabLevels[attempt.level] : true;
+                return (
+                  <Link key={answer.wordId} href={`/vocabulary?level=${attempt.level}&word=${answer.wordId}`} prefetch={false}>
+                    {label ?? (isLoaded ? "已归档单词" : "…")}
+                  </Link>
+                );
+              })}
             </> : <span>本轮全部认识</span>}</div>
           </li>)}</ul> : <p>{loading ? "正在整理抽背记录…" : error ? "抽背记录尚未同步，请先重试上方的同步操作。" : "完成一轮 10 词抽背，记录会保存在这里。"}</p>}
         {progress.vocabularyAttempts.length > visibleVocabulary && <button className="button secondary" onClick={() => setVisibleVocabulary((count) => count + 20)}>更多抽背记录</button>}
@@ -76,14 +162,14 @@ export function Records({ catalog, vocabularyLabels }: { catalog: Catalog; vocab
         <button className="button secondary" onClick={download} disabled={loading || !!error}><Download size={17} /> 导出记录</button>
       </div>
       {loading ? <div className="loading-panel"><span className="loading-cloud" /> 正在整理你的学习足迹…</div> :
-        (tab === "attempts" ? attempts : tab === "exams" ? examAttempts : reads).length === 0 ? <EmptyState title={tab === "attempts" ? "小小的第一步，还在等你" : tab === "exams" ? "还没有留下真题远征印记" : "还没有收藏这片风景"} action={<Link className="button primary" href={tab === "attempts" ? "/quiz" : tab === "exams" ? "/exams" : "/notes"}>现在去探索 <ArrowRight size={16} /></Link>}>
+        (tab === "attempts" ? attempts : tab === "exams" ? examAttempts : reads).length === 0 ? <EmptyState title={tab === "attempts" ? "小小的第一步，还在等你" : tab === "exams" ? "还没有留下真题远征印记" : "还没有收藏这片风景"} action={<Link className="button primary" href={tab === "attempts" ? "/quiz" : tab === "exams" ? "/exams" : "/notes"} prefetch={false}>现在去探索 <ArrowRight size={16} /></Link>}>
           {error ? "记录服务尚未同步成功，请先重试上方的同步操作。" : tab === "attempts" ? "完成一份测验后，成绩、用时和日期会出现在这里。" : tab === "exams" ? "完成一次真题全真远征或分部训练后，估算分、各域正确率与印章会记录在这里。" : "暂无历史笔记阅读记录。"}
         </EmptyState> : <div className="records-list">
           {tab === "attempts" ? attempts.slice(0, visible).map((attempt) => <article className="record-row" key={attempt.id}>
             <span className={`score-medallion ${attempt.percent >= 80 ? "high-score" : ""}`}>{attempt.percent}<small>%</small></span>
             <div className="record-row-main"><h2>{attempt.title} <span>{attempt.level}</span></h2><p><Clock3 size={13} /> {formatDate(attempt.completedAt)}<span>·</span>用时 {formatDuration(attempt.durationSeconds)}</p></div>
             <div className="record-breakdown"><strong>{attempt.correct} / {attempt.total} 正确</strong><span>{attempt.total - attempt.answered} 题留白 · 第一次选择计分</span></div>
-            <Link href={`/quiz/${attempt.quizId}`} className="record-retry">再练一次 <ArrowRight size={16} /></Link>
+            <Link href={`/quiz/${attempt.quizId}`} prefetch={false} className="record-retry">再练一次 <ArrowRight size={16} /></Link>
           </article>) : tab === "exams" ? examAttempts.slice(0, visible).map((attempt) => <article className="record-row record-row-exam" key={attempt.id}>
             <span className={`score-medallion ${attempt.estimatedScore?.passed || attempt.percent >= 75 ? "high-score" : ""}`}>
               {attempt.estimatedScore ? <>{attempt.estimatedScore.total}<small>分</small></> : <>{attempt.percent}<small>%</small></>}
@@ -114,7 +200,7 @@ export function Records({ catalog, vocabularyLabels }: { catalog: Catalog; vocab
             </div>
           </article>) : reads.slice(0, visible).map((read) => <article key={read.noteId} className="record-row">
             <span className="score-medallion high-score"><Check size={23} /></span><div className="record-row-main"><h2>{read.note?.title ?? "已归档笔记"} <span>{read.note?.level}</span></h2><p>读懂于 {formatDate(read.readAt)}</p></div>
-            {read.note ? <Link className="record-retry" href={`/notes/${read.noteId}`}>再读一遍 <ArrowRight size={16} /></Link> : <span className="muted">源笔记已移除</span>}
+            {read.note ? <Link className="record-retry" href={`/notes/${read.noteId}`} prefetch={false}>再读一遍 <ArrowRight size={16} /></Link> : <span className="muted">源笔记已移除</span>}
           </article>)}
         </div>}
       {(tab === "attempts" ? attempts : tab === "exams" ? examAttempts : reads).length > visible && <button className="button secondary load-more" onClick={() => setVisible((count) => count + 20)}>再看一些足迹（已显示 {visible} 条）</button>}
