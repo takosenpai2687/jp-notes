@@ -9,8 +9,8 @@ export function getCachedNotes(level: Level) {
   return cached.get(level);
 }
 
-async function fetchNotesFromUrl(url: string, level: Level, sameOrigin: boolean): Promise<NotesPayload> {
-  const response = await fetch(url, sameOrigin ? { cache: "no-cache", credentials: "same-origin" } : { cache: "no-cache" });
+async function fetchNotesFromUrl(url: string, level: Level): Promise<NotesPayload> {
+  const response = await fetch(url, { cache: "no-cache", credentials: "same-origin" });
   if (!response.ok) throw new Error(`笔记同步失败（HTTP ${response.status}）。`);
   const result = notesPayloadSchema.safeParse(await response.json());
   if (!result.success) throw new Error(`笔记数据格式无效：${result.error.message}`);
@@ -18,15 +18,10 @@ async function fetchNotesFromUrl(url: string, level: Level, sameOrigin: boolean)
   return result.data;
 }
 
-export function fetchNotes(level: Level, cnCdnBaseUrl?: string) {
+export function fetchNotes(level: Level) {
   const existing = inFlight.get(level);
   if (existing) return existing;
-  const fallbackUrl = `/api/notes/${level}`;
-  const cdnUrl = cnCdnBaseUrl ? `${cnCdnBaseUrl.replace(/\/+$/, "")}/notes/${level.toLowerCase()}.json` : undefined;
-  const request = (cdnUrl
-    ? fetchNotesFromUrl(cdnUrl, level, false).catch(() => fetchNotesFromUrl(fallbackUrl, level, true))
-    : fetchNotesFromUrl(fallbackUrl, level, true)
-  )
+  const request = fetchNotesFromUrl(`/api/notes/${level}`, level)
     .then((data) => {
       cached.set(level, data);
       return data;
