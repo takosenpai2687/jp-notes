@@ -8,6 +8,7 @@ import {
   gradeExam,
   parseExamInline,
   parseNetlifyGeoCountry,
+  resolveCdnBaseUrlForHeaders,
   resolveCnCdnBaseUrlForHeaders,
   resolveExamAssetUrl,
   resolveExamAudioBaseUrlForHeaders,
@@ -207,6 +208,19 @@ test("Netlify geo audio routing sends CN visitors to Aliyun CDN and overseas vis
   assert.equal(
     resolveExamAudioBaseUrlForHeaders(new Headers({ "x-nf-geo": cnGeo }), envUnified),
     "https://cn.example.com/exams/audio",
+  );
+
+  const envDual = {
+    CN_CDN_BASE_URL: "https://aliyun.example.com/jp-notes/",
+    OVERSEAS_CDN_BASE_URL: "https://r2.example.com/jp-notes/",
+  };
+  assert.equal(resolveCdnBaseUrlForHeaders(new Headers({ "x-nf-geo": cnGeo }), envDual), "https://aliyun.example.com/jp-notes");
+  assert.equal(resolveCdnBaseUrlForHeaders(new Headers({ "x-nf-geo": jpGeo }), envDual), "https://r2.example.com/jp-notes");
+  assert.equal(resolveCdnBaseUrlForHeaders(new Headers(), envDual), undefined);
+  assert.equal(resolveCdnBaseUrlForHeaders(new Headers(), { ...envDual, NETLIFY: "true" }), "https://r2.example.com/jp-notes");
+  assert.equal(
+    resolveExamAudioBaseUrlForHeaders(new Headers({ "x-nf-geo": jpGeo }), envDual),
+    "https://r2.example.com/jp-notes/exams/audio",
   );
   assert.equal(
     resolveExamAssetUrl("N5", 2018, "r-q32-poster.webp", "https://cn.example.com/"),

@@ -8,7 +8,30 @@ export const speechRequestSchema = z.discriminatedUnion("kind", [
 ]);
 export type SpeechRequest = z.infer<typeof speechRequestSchema>;
 export type SpeechState = "idle" | "loading" | "playing" | "error";
-export type SpeechTransport = (target: SpeechRequest, signal: AbortSignal) => Promise<Blob>;
+export type SpeechTransport = (target: SpeechRequest, signal: AbortSignal, staticUrl?: string) => Promise<Blob>;
+
+export function utf8Hex(text: string): string {
+  return Array.from(new TextEncoder().encode(text.trim()), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Resolve pre-generated static speech MP3 URL on China Mainland CDN (Aliyun OSS/CDN).
+ * Returns undefined when `cnCdnBaseUrl` is unset (overseas visitors stay on `/api/speech`).
+ */
+export function resolveStaticSpeechUrl(
+  target: SpeechRequest,
+  cnCdnBaseUrl?: string,
+  reading?: string,
+): string | undefined {
+  const base = cnCdnBaseUrl?.trim().replace(/\/+$/, "");
+  if (!base) return undefined;
+  if (target.kind === "reading") {
+    const clean = reading?.trim();
+    if (!clean) return undefined;
+    return `${base}/speech/word/${utf8Hex(clean)}.mp3`;
+  }
+  return `${base}/speech/ex/${target.exampleId}.mp3`;
+}
 
 const audioCache = new Map<string, Blob>();
 const inFlight = new Map<string, Promise<Blob>>();
@@ -80,7 +103,7 @@ export function claimSpeech(stop: () => void) {
   return () => { if (activeStop === stop) activeStop = undefined; };
 }
 
-async function loadAudio(key: string): Promise<Blob> {
+async function loadAudio(key: string, staticUrl?: string): Promise<Blob> {
   const cache = await persistentCache();
   if (cache && !reload.has(key)) {
     let response: Response | undefined;
@@ -98,9 +121,23 @@ async function loadAudio(key: string): Promise<Blob> {
       }
     }
   }
-  const response = await fetch(key, {
-    signal: AbortSignal.timeout(20_000), cache: reload.has(key) ? "reload" : "force-cache", credentials: "same-origin",
-  });
+  let response: Response | undefined;
+  if (staticUrl) {
+    try {
+      const cdnRes = await fetch(staticUrl, {
+        signal: AbortSignal.timeout(15_000),
+        cache: reload.has(key) ? "reload" : "force-cache",
+      });
+      if (cdnRes.ok) response = cdnRes;
+    } catch {
+      // Fall back transparently to `/api/speech` (Youdao)
+    }
+  }
+  if (!response) {
+    response = await fetch(key, {
+      signal: AbortSignal.timeout(20_000), cache: reload.has(key) ? "reload" : "force-cache", credentials: "same-origin",
+    });
+  }
   if (!response.ok) {
     const type = response.headers.get("content-type") ?? "";
     if (type.includes("application/json")) {
@@ -131,7 +168,7 @@ async function invalidateSpeechFromCache(cache: Cache, key: string) {
 }
 
 // Keep a paid synthesis running when playback is cancelled, so its result is not wasted.
-export const requestSpeech: SpeechTransport = async (target, signal) => {
+export const requestSpeech: SpeechTransport = async (target, signal, staticUrl) => {
   signal.throwIfAborted();
   const key = speechUrl(target);
   const cached = audioCache.get(key);
@@ -140,9 +177,9 @@ export const requestSpeech: SpeechTransport = async (target, signal) => {
   if (!pending) {
     const load = async () => {
       if (typeof navigator !== "undefined" && navigator.locks) {
-        return await navigator.locks.request(`tako-speech:${key}`, () => loadAudio(key));
+        return await navigator.locks.request(`tako-speech:${key}`, () => loadAudio(key, staticUrl));
       }
-      return await loadAudio(key);
+      return await loadAudio(key, staticUrl);
     };
     pending = load().finally(() => { inFlight.delete(key); });
     inFlight.set(key, pending);

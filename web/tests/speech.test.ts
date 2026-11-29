@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { claimSpeech, invalidateSpeech, requestSpeech, speechRequestSchema, speechUrl } from "../src/lib/speech-client.ts";
+import { claimSpeech, invalidateSpeech, requestSpeech, resolveStaticSpeechUrl, speechRequestSchema, speechUrl, utf8Hex } from "../src/lib/speech-client.ts";
 
 test("speech requests allow only catalog identifiers, not arbitrary text or provider options", () => {
   assert.ok(speechRequestSchema.safeParse({ level: "N5", wordId: "word", kind: "reading" }).success);
@@ -107,4 +107,20 @@ test("concurrent callers share synthesis and cancelled playback does not waste t
   assert.equal((await second).size, 1);
   assert.equal((await requestSpeech(target, new AbortController().signal)).size, 1);
   assert.equal(requests, 1);
+});
+
+test("resolveStaticSpeechUrl builds deterministic CN OSS URLs for readings and examples", () => {
+  assert.equal(utf8Hex("あう"), "e38182e38186");
+  assert.equal(
+    resolveStaticSpeechUrl({ level: "N5", wordId: "n5-1", kind: "reading" }, "https://cdn.example.com/jp-notes/", "あう"),
+    "https://cdn.example.com/jp-notes/speech/word/e38182e38186.mp3",
+  );
+  assert.equal(
+    resolveStaticSpeechUrl({ level: "N5", wordId: "n5-1", kind: "example", exampleId: 77889 }, "https://cdn.example.com/jp-notes/"),
+    "https://cdn.example.com/jp-notes/speech/ex/77889.mp3",
+  );
+  assert.equal(
+    resolveStaticSpeechUrl({ level: "N5", wordId: "n5-1", kind: "reading" }, undefined, "あう"),
+    undefined,
+  );
 });

@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useIsPresent, useReducedMotion } from "motion/react";
 import { AlertCircle, LoaderCircle, Square } from "lucide-react";
-import { claimSpeech, invalidateSpeech, requestSpeech } from "@/lib/speech-client";
+import { claimSpeech, invalidateSpeech, requestSpeech, resolveStaticSpeechUrl } from "@/lib/speech-client";
 import type { SpeechRequest, SpeechState, SpeechTransport } from "@/lib/speech-client";
 import { useApp } from "./app-provider";
 
-export function SpeechButton({ target, label, transport = requestSpeech }: {
-  target: SpeechRequest; label: string; transport?: SpeechTransport;
+export function SpeechButton({ target, label, reading, transport = requestSpeech }: {
+  target: SpeechRequest; label: string; reading?: string; transport?: SpeechTransport;
 }) {
-  const { user, notify } = useApp();
+  const { user, notify, cnCdnBaseUrl } = useApp();
   const reducedMotion = useReducedMotion();
   const present = useIsPresent();
   const [state, setState] = useState<SpeechState>("idle");
@@ -48,7 +48,8 @@ export function SpeechButton({ target, label, transport = requestSpeech }: {
     void (async () => {
       try {
         const signal = controller.signal;
-        const blob = await transport(target, signal);
+        const staticUrl = resolveStaticSpeechUrl(target, cnCdnBaseUrl, reading);
+        const blob = await transport(target, signal, staticUrl);
         signal.throwIfAborted();
         objectUrl = URL.createObjectURL(blob);
         audio = new Audio(objectUrl);

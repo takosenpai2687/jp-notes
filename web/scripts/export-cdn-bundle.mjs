@@ -9,10 +9,11 @@ const webRoot = fileURLToPath(new URL("..", import.meta.url));
 const repoRoot = path.resolve(webRoot, "..");
 const outRoot = path.join(webRoot, "cdn-bundle");
 
-if (existsSync(outRoot)) {
-  rmSync(outRoot, { recursive: true, force: true });
-}
 mkdirSync(outRoot, { recursive: true });
+for (const sub of ["exams", "vocabulary", "notes"]) {
+  const target = path.join(outRoot, sub);
+  if (existsSync(target)) rmSync(target, { recursive: true, force: true });
+}
 
 function dirStats(dir) {
   if (!existsSync(dir)) return { files: 0, bytes: 0 };
@@ -95,13 +96,18 @@ const sAssets = dirStats(examAssetsDst);
 const sPapers = dirStats(papersDst);
 const sVocab = dirStats(vocabDst);
 const sNotes = dirStats(notesDst);
-const totalBytes = sAudio.bytes + sAssets.bytes + sPapers.bytes + sVocab.bytes + sNotes.bytes;
-const totalFiles = sAudio.files + sAssets.files + sPapers.files + sVocab.files + sNotes.files;
+const speechDst = path.join(outRoot, "speech");
+const sSpeech = dirStats(speechDst);
+const totalBytes = sAudio.bytes + sAssets.bytes + sPapers.bytes + sVocab.bytes + sNotes.bytes + sSpeech.bytes;
+const totalFiles = sAudio.files + sAssets.files + sPapers.files + sVocab.files + sNotes.files + sSpeech.files;
 
 console.log(`[tako-jp] Exported Aliyun OSS/CDN bundle to: ${outRoot}`);
-console.log(`  exams/audio/   : ${String(sAudio.files).padStart(3)} files | ${fmt(sAudio.bytes)}`);
-console.log(`  exams/assets/  : ${String(sAssets.files).padStart(3)} files | ${fmt(sAssets.bytes)}`);
-console.log(`  exams/papers/  : ${String(sPapers.files).padStart(3)} files | ${fmt(sPapers.bytes)}`);
-console.log(`  vocabulary/    : ${String(sVocab.files).padStart(3)} files | ${fmt(sVocab.bytes)}`);
-console.log(`  notes/         : ${String(sNotes.files).padStart(3)} files | ${fmt(sNotes.bytes)}`);
-console.log(`  TOTAL          : ${String(totalFiles).padStart(3)} files | ${fmt(totalBytes)}`);
+console.log(`  exams/audio/   : ${String(sAudio.files).padStart(5)} files | ${fmt(sAudio.bytes)}`);
+console.log(`  exams/assets/  : ${String(sAssets.files).padStart(5)} files | ${fmt(sAssets.bytes)}`);
+console.log(`  exams/papers/  : ${String(sPapers.files).padStart(5)} files | ${fmt(sPapers.bytes)}`);
+console.log(`  vocabulary/    : ${String(sVocab.files).padStart(5)} files | ${fmt(sVocab.bytes)}`);
+console.log(`  notes/         : ${String(sNotes.files).padStart(5)} files | ${fmt(sNotes.bytes)}`);
+if (sSpeech.files > 0) {
+  console.log(`  speech/        : ${String(sSpeech.files).padStart(5)} files | ${fmt(sSpeech.bytes)} (preserved)`);
+}
+console.log(`  TOTAL          : ${String(totalFiles).padStart(5)} files | ${fmt(totalBytes)}`);

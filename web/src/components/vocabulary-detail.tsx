@@ -27,7 +27,7 @@ export function VocabularyDetail({ word }: { word: VocabularyWord }) {
       <span className="vocab-level">{word.level}</span>
       <h2 lang="ja">{word.word}</h2>
       <div className="vocab-reading-line">
-        <SpeechButton key={word.id} target={{ level: word.level, wordId: word.id, kind: "reading" }} label={`${word.word}的读音`} />
+        <SpeechButton key={word.id} target={{ level: word.level, wordId: word.id, kind: "reading" }} reading={word.reading} label={`${word.word}的读音`} />
         <p className="vocab-reading" lang="ja">{word.reading}</p>
       </div>
       <p className="vocab-romaji">{word.romaji}</p>

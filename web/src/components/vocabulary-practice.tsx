@@ -65,7 +65,7 @@ function PracticeRound({ level, words }: { level: VocabularyLevel; words: Vocabu
           <div className="vocab-reading-slot" id="practice-reading" aria-live="polite">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={revealed ? "reading" : "hidden"} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : .18 }}>
-                {revealed ? <><div className="vocab-reading-line"><SpeechButton target={{ level, wordId: word.id, kind: "reading" }} label={`${word.word}的读音`} /><p className="vocab-reading" lang="ja">{word.reading}</p></div><p className="vocab-romaji">{word.romaji}</p></> :
+                {revealed ? <><div className="vocab-reading-line"><SpeechButton target={{ level, wordId: word.id, kind: "reading" }} reading={word.reading} label={`${word.word}的读音`} /><p className="vocab-reading" lang="ja">{word.reading}</p></div><p className="vocab-romaji">{word.romaji}</p></> :
                   <span className="vocab-reading-cover" aria-label="读音已隐藏">...</span>}
               </motion.div>
             </AnimatePresence>

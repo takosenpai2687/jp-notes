@@ -484,37 +484,51 @@ function normalizeAudioBase(raw?: string): string | undefined {
 }
 
 /**
- * Resolve the unified China Mainland CDN root URL (e.g. `https://cdn.example.com`)
- * when Netlify's `x-nf-geo` indicates Mainland China (`CN`).
- * Overseas visitors and local dev receive `undefined` and stay on Netlify.
+ * Resolve the region-matched static CDN root URL based on Netlify's `x-nf-geo` header:
+ * - Mainland China (`CN`) -> `CN_CDN_BASE_URL` (Aliyun OSS/CDN), falling back to `OVERSEAS_CDN_BASE_URL` if unset
+ * - Outside Mainland China -> `OVERSEAS_CDN_BASE_URL` (Cloudflare R2)
+ * - Local dev (no geo header and `NETLIFY !== "true"`) -> `undefined` (stay on local routes)
  */
-export function resolveCnCdnBaseUrlForHeaders(
+export function resolveCdnBaseUrlForHeaders(
   headers: { get(name: string): string | null },
   env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
 ): string | undefined {
+  const country = parseNetlifyGeoCountry(headers);
   const cnRoot = normalizeAudioBase(env.CN_CDN_BASE_URL ?? env.NEXT_PUBLIC_CN_CDN_BASE_URL);
-  if (cnRoot && parseNetlifyGeoCountry(headers) === "CN") {
-    return cnRoot;
+  const overseasRoot = normalizeAudioBase(env.OVERSEAS_CDN_BASE_URL ?? env.NEXT_PUBLIC_OVERSEAS_CDN_BASE_URL);
+  if (country === "CN") {
+    return cnRoot ?? overseasRoot;
+  }
+  if (country) {
+    return overseasRoot;
+  }
+  if (env.NETLIFY === "true") {
+    return overseasRoot;
   }
   return undefined;
 }
 
+/** @deprecated Prefer `resolveCdnBaseUrlForHeaders` (handles both CN and Overseas CDNs). */
+export const resolveCnCdnBaseUrlForHeaders = resolveCdnBaseUrlForHeaders;
+
 /**
- * Select the audio base URL based on Netlify geo region:
- * - Mainland China (`CN`): `EXAM_AUDIO_CN_BASE_URL` (explicit) or `${CN_CDN_BASE_URL}/exams/audio`
- * - Overseas / localhost / unset CN CDN -> Netlify `public/exams/audio` (or `NEXT_PUBLIC_EXAM_AUDIO_BASE_URL`)
+ * Select the exam listening audio base URL based on Netlify geo region:
+ * - Mainland China (`CN`): `EXAM_AUDIO_CN_BASE_URL` > `${CN_CDN_BASE_URL}/exams/audio` > `${OVERSEAS_CDN_BASE_URL}/exams/audio`
+ * - Outside China: `${OVERSEAS_CDN_BASE_URL}/exams/audio` > `NEXT_PUBLIC_EXAM_AUDIO_BASE_URL` > `/exams/audio`
+ * - Local dev: `NEXT_PUBLIC_EXAM_AUDIO_BASE_URL` > `/exams/audio`
  */
 export function resolveExamAudioBaseUrlForHeaders(
   headers: { get(name: string): string | null },
   env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {},
 ): string {
   const defaultBase = normalizeAudioBase(env.NEXT_PUBLIC_EXAM_AUDIO_BASE_URL) ?? "/exams/audio";
-  if (parseNetlifyGeoCountry(headers) === "CN") {
+  const country = parseNetlifyGeoCountry(headers);
+  if (country === "CN") {
     const explicitAudioCn = normalizeAudioBase(env.EXAM_AUDIO_CN_BASE_URL ?? env.NEXT_PUBLIC_EXAM_AUDIO_CN_BASE_URL);
     if (explicitAudioCn) return explicitAudioCn;
-    const cnRoot = normalizeAudioBase(env.CN_CDN_BASE_URL ?? env.NEXT_PUBLIC_CN_CDN_BASE_URL);
-    if (cnRoot) return `${cnRoot}/exams/audio`;
   }
+  const regionRoot = resolveCdnBaseUrlForHeaders(headers, env);
+  if (regionRoot) return `${regionRoot}/exams/audio`;
   return defaultBase;
 }
 
