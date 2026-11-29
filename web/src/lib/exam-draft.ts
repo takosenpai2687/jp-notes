@@ -7,6 +7,7 @@ export const examDraftSchema = z.object({
   examId: z.string().min(1).max(60),
   version: z.string().min(1).max(100),
   mode: z.enum(examModes),
+  timed: z.boolean().default(false),
   sectionIds: z.array(z.string().min(1).max(40)).min(1).max(10),
   sectionIndex: z.number().int().min(0),
   questionKey: z.string().min(1).max(40),
@@ -28,7 +29,12 @@ export function examDraftStorageKey(scope: string, examId: string) {
   return `tako-jp:exam-draft:${scope}:${examId}`;
 }
 
-export function createFreshExamDraft(paper: ExamPaper, mode: ExamMode, sectionIds: string[]): ExamDraft {
+export function createFreshExamDraft(
+  paper: ExamPaper,
+  mode: ExamMode,
+  sectionIds: string[],
+  timed = false,
+): ExamDraft {
   const validSections = paper.sections.filter((s) => sectionIds.includes(s.id));
   const chosenSections = validSections.length > 0 ? validSections : paper.sections;
   const chosenIds = chosenSections.map((s) => s.id);
@@ -45,6 +51,7 @@ export function createFreshExamDraft(paper: ExamPaper, mode: ExamMode, sectionId
     examId: paper.id,
     version: paper.version,
     mode,
+    timed,
     sectionIds: chosenIds,
     sectionIndex: 0,
     questionKey: flat[0]?.question.key ?? "",
@@ -83,11 +90,13 @@ export function parseExamDraft(raw: string, paper: ExamPaper): ExamDraft | null 
 
 export function readStoredExamDraftSummary(scope: string, examId: string, version: string): {
   mode: ExamMode;
+  timed: boolean;
   sectionIds: string[];
   sectionIndex: number;
   answered: number;
   savedAt: number;
   remainingSeconds: number;
+  elapsedSeconds: number;
 } | null {
   if (typeof window === "undefined") return null;
   try {
@@ -101,11 +110,13 @@ export function readStoredExamDraftSummary(scope: string, examId: string, versio
     const answered = Object.values(d.answers).filter((v) => v !== null).length;
     return {
       mode: d.mode,
+      timed: d.timed,
       sectionIds: d.sectionIds,
       sectionIndex: d.sectionIndex,
       answered,
       savedAt: d.savedAt,
       remainingSeconds: d.remainingSecondsBySection[activeSectionId] ?? 0,
+      elapsedSeconds: d.elapsedSecondsBySection[activeSectionId] ?? 0,
     };
   } catch {
     return null;

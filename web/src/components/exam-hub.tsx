@@ -26,6 +26,7 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
   const scope = user?.id ?? "guest";
   const levelExams = exams.filter((exam) => exam.level === level);
   const [modes, setModes] = useState<Record<string, ExamMode>>({});
+  const [timedByExam, setTimedByExam] = useState<Record<string, boolean>>({});
   const [selectedSections, setSelectedSections] = useState<Record<string, string[]>>({});
   const [draftTick, setDraftTick] = useState(0);
 
@@ -35,6 +36,10 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
 
   function getMode(examId: string): ExamMode {
     return modes[examId] ?? "mock";
+  }
+
+  function getTimed(examId: string): boolean {
+    return timedByExam[examId] ?? false;
   }
 
   function getSections(exam: ExamSummary): string[] {
@@ -53,11 +58,13 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
 
   function launchExam(exam: ExamSummary, fresh: boolean) {
     const mode = getMode(exam.id);
+    const timed = getTimed(exam.id);
     if (fresh && typeof window !== "undefined") {
       try { localStorage.removeItem(examDraftStorageKey(scope, exam.id)); } catch {}
     }
     const params = new URLSearchParams();
     params.set("mode", mode);
+    params.set("timed", timed ? "1" : "0");
     if (mode === "practice") {
       params.set("sections", getSections(exam).join(","));
     }
@@ -126,6 +133,7 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
               const stats = examStats(progress.examAttempts, exam.id);
               const draft = hydrated ? readStoredExamDraftSummary(scope, exam.id, exam.version) : null;
               const mode = getMode(exam.id);
+              const timed = getTimed(exam.id);
               const chosen = getSections(exam);
               const stampLabel = stats.bestPassed ? "合格" : stats.count > 0 ? "挑戦済" : "未踏";
 
@@ -171,16 +179,20 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
                       <div className="exam-draft-banner">
                         <div>
                           <strong>
-                            <Play size={14} /> 上次远征还未交卷（{draft.mode === "mock" ? "全真远征" : "分部训练"}）
+                            <Play size={14} /> 上次远征还未交卷（{draft.mode === "mock" ? "全真远征" : "分部训练"} · {draft.timed ? "官方限时" : "不限时"}）
                           </strong>
                           <span>
                             已涂卡 {draft.answered} 题
-                            {draft.mode === "mock" ? ` · 当前段剩余 ${formatDuration(draft.remainingSeconds)}` : ""}
+                            {draft.timed
+                              ? draft.remainingSeconds > 0
+                                ? ` · 当前段剩余 ${formatDuration(draft.remainingSeconds)}`
+                                : ` · 当前段已超时（已用 ${formatDuration(draft.elapsedSeconds)}）`
+                              : ` · 当前段已用 ${formatDuration(draft.elapsedSeconds)}`}
                             {" · "}保存于 {formatDate(new Date(draft.savedAt).toISOString())}
                           </span>
                         </div>
                         <div className="exam-draft-actions">
-                          <Link href={`/exams/${exam.id}`} className="button primary exam-btn-warm">
+                          <Link href={`/exams/${exam.id}`} prefetch={false} className="button primary exam-btn-warm">
                             继续上次远征 <ArrowRight size={16} />
                           </Link>
                           <button type="button" className="button secondary" onClick={() => discardDraft(exam.id)}>
@@ -202,7 +214,7 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
                           <Compass size={16} />
                           <div>
                             <strong>全真远征</strong>
-                            <small>全 {exam.sections.length} 段计时 · 估算 180 分 · 交卷揭晓</small>
+                            <small>全 {exam.sections.length} 段连考 · 估算 180 分 · 交卷揭晓</small>
                           </div>
                         </button>
                         <button
@@ -215,9 +227,38 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
                           <Layers size={16} />
                           <div>
                             <strong>分部训练</strong>
-                            <small>任选科目 · 不限时 · 音频可变速精听与查看原稿</small>
+                            <small>任选科目 · 音频可变速精听与查看原稿</small>
                           </div>
                         </button>
+                      </div>
+
+                      <div className="exam-timing-bar" role="radiogroup" aria-label="选择计时方式">
+                        <span className="exam-timing-label"><Clock3 size={14} /> 计时方式</span>
+                        <div className="exam-timing-pills">
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={!timed}
+                            className={`exam-section-pill${!timed ? " selected" : ""}`}
+                            onClick={() => setTimedByExam((prev) => ({ ...prev, [exam.id]: false }))}
+                          >
+                            {!timed && <Check size={13} />} 不限时（默认）
+                          </button>
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={timed}
+                            className={`exam-section-pill${timed ? " selected" : ""}`}
+                            onClick={() => setTimedByExam((prev) => ({ ...prev, [exam.id]: true }))}
+                          >
+                            {timed && <Check size={13} />} 官方限时（{exam.year} 考规 · {exam.totalMinutes}分）
+                          </button>
+                        </div>
+                        <small className="exam-timing-note">
+                          {timed
+                            ? `按 ${exam.year} 年 ${exam.level} 官方考规分段倒计时；到时仅温柔提醒超时，绝不强制退出或交卷，可放心作答。`
+                            : "自由节奏作答，考场顶栏实时对比「实际用时 / 官方规定时长」，交卷后可查看各段耗时分析。"}
+                        </small>
                       </div>
 
                       {mode === "practice" && (
@@ -273,8 +314,17 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
                       <Ticket size={17} />
                       {draft ? "重新撕票开考" : mode === "mock" ? "撕票出发 · 全真开考" : "开始分部训练"}
                     </motion.button>
+                    {stats.latest && (
+                      <Link
+                        href={`/exams/${exam.id}?attempt=${encodeURIComponent(stats.latest.id)}`}
+                        prefetch={false}
+                        className="button secondary full"
+                      >
+                        <BookOpen size={15} /> 复盘最近一次（{stats.latest.percent}%）
+                      </Link>
+                    )}
                     <small className="exam-stub-tip">
-                      中途可随时点击「保存并退出」，进度与倒计时安全留在本机。
+                      中途可随时点击「保存并退出」，进度与计时安全留在本机。
                     </small>
                   </div>
                 </motion.article>

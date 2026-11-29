@@ -6,7 +6,12 @@ import { motion } from "motion/react";
 import { useApp } from "./app-provider";
 import { Arrival, ArrowCircle, CloudFriend, IslandArt } from "./ui";
 import { formatDate, levelLabels, levels } from "@/lib/models";
-import type { Catalog } from "@/lib/models";
+import type { Level } from "@/lib/models";
+
+export interface HomeCatalog {
+  counts: Record<Level, { notes: number; quizzes: number; exams: number }>;
+  quizzes: { id: string; level: Level; title: string; count: number }[];
+}
 
 const islands = [
   { kind: "notes", title: "笔记森林", subtitle: "ひとつずつ、わかる。", description: "走进语法的小森林，\n让知识变成风景。", action: "翻开笔记", tag: "NOTES", icon: BookOpen },
@@ -15,11 +20,10 @@ const islands = [
   { kind: "exams", title: "真题远征", subtitle: "いざ、本番の空へ。", description: "领一张准考证走进考场，\n分段计时、涂卡、听解全还原。", action: "开启远征", tag: "PAST PAPERS", icon: Sparkles },
 ] as const;
 
-export function Home({ catalog }: { catalog: Catalog }) {
+export function Home({ catalog }: { catalog: HomeCatalog }) {
   const { preferredLevel: level, setPreferredLevel, progress, loading, user, openAuth } = useApp();
   const quizzes = catalog.quizzes.filter((quiz) => quiz.level === level);
-  const notes = catalog.notes.filter((note) => note.level === level);
-  const exams = (catalog.exams ?? []).filter((exam) => exam.level === level);
+  const levelCounts = catalog.counts[level];
   const completed = new Set(progress.attempts.filter((attempt) => attempt.level === level).map((attempt) => attempt.quizId)).size;
   const latest = progress.attempts[0];
   const nextQuiz = quizzes.find((quiz) => !progress.attempts.some((attempt) => attempt.quizId === quiz.id)) ?? quizzes[0];
@@ -50,12 +54,12 @@ export function Home({ catalog }: { catalog: Catalog }) {
       <div className="section-line"><h2><span className="section-spark"><Sparkle size={16} strokeWidth={1.3} /></span> 四座小岛，无限可能</h2><span>选一个，开始今天的小冒险 <ArrowRight size={14} /></span></div>
       <div className="island-grid">
         {islands.map((island, index) => {
-          const count = island.kind === "quiz" ? quizzes.length : island.kind === "exams" ? exams.length : notes.length;
+          const count = island.kind === "quiz" ? levelCounts.quizzes : island.kind === "exams" ? levelCounts.exams : levelCounts.notes;
           return (
             <motion.div key={island.kind} initial={{ y: 18 }} animate={{ y: 0 }}
               transition={{ duration: .55, delay: .12 + index * .07, ease: [.22, 1, .36, 1] }}
               whileHover={{ y: -7 }} whileTap={{ scale: .987 }} className={`island-card island-${island.kind}`}>
-              <Link href={`/${island.kind}?level=${level}`} className="island-card-link" aria-label={`${island.title}，${level}`}>
+              <Link href={`/${island.kind}?level=${level}`} prefetch={false} className="island-card-link" aria-label={`${island.title}，${level}`}>
                 <div className="island-copy">
                   <div className="island-card-meta"><span><island.icon size={14} /> {island.tag}</span></div>
                   <h3>{island.title}</h3><p className="island-japanese">{island.subtitle}</p>
@@ -71,10 +75,10 @@ export function Home({ catalog }: { catalog: Catalog }) {
       </div>
       <Arrival className="home-bottom-grid" delay={.36}>
         <section className="journey-card">
-          <div className="card-title-row"><h2><Footprints size={18} /> 留下的小小足迹</h2><Link href="/records">全部足迹 <ChevronRight size={15} /></Link></div>
+          <div className="card-title-row"><h2><Footprints size={18} /> 留下的小小足迹</h2><Link href="/records" prefetch={false}>全部足迹 <ChevronRight size={15} /></Link></div>
           <div className="journey-stats">
-            <div><strong>{loading ? "—" : completed}<small> / {quizzes.length}</small></strong><span>{level} 测验已探索</span></div>
-            <div><strong>{notes.length}<small> 篇</small></strong><span>{level} 可读笔记</span></div>
+            <div><strong>{loading ? "—" : completed}<small> / {levelCounts.quizzes}</small></strong><span>{level} 测验已探索</span></div>
+            <div><strong>{levelCounts.notes}<small> 篇</small></strong><span>{level} 可读笔记</span></div>
             <div><strong>{loading ? "—" : progress.attempts.length}<small> 次</small></strong><span>累计小小挑战</span></div>
           </div>
           <div className="journey-footnote"><span className="tiny-status" /> {loading ? "正在寻找你的足迹…" : latest ? `最近探索：${latest.title} · ${formatDate(latest.completedAt)}` : "第一步还没留下？今天就是很好的开始。"}</div>
@@ -83,7 +87,7 @@ export function Home({ catalog }: { catalog: Catalog }) {
           <span className="daily-kana" aria-hidden="true">一歩</span>
           <div><span className="daily-label">今日的一小步</span><h2>{nextQuiz ? `试试「${nextQuiz.title}」？` : `${level} 航线还在绘制中`}</h2>
             <p>{nextQuiz ? `${nextQuiz.count} 道小题，给自己一点专注的时间。` : "先去 N5 或 N4 的小岛逛逛吧。"}</p>
-            {nextQuiz ? <Link className="text-button" href={`/quiz/${nextQuiz.id}`}>轻轻出发 <ArrowRight size={16} /></Link> :
+            {nextQuiz ? <Link className="text-button" href={`/quiz/${nextQuiz.id}`} prefetch={false}>轻轻出发 <ArrowRight size={16} /></Link> :
               <button className="text-button" onClick={() => setPreferredLevel("N5")}>看看 N5 航线 <ArrowRight size={16} /></button>}
           </div>
         </section>

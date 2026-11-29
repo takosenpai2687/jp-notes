@@ -5,10 +5,10 @@ import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { toPng } from "html-to-image";
 import {
-  ArrowRight, Award, BookOpen, Check, Clock3, Download, Flag,
+  ArrowLeft, ArrowRight, Award, BookOpen, Check, Clock3, Download, Flag,
   LoaderCircle, RotateCcw, Sparkles, X,
 } from "lucide-react";
-import { formatDuration } from "@/lib/models";
+import { formatDate, formatDuration } from "@/lib/models";
 import { examDomainLabels } from "@/lib/exam-models";
 import type { ExamAttempt, ExamDomain, ExamPaper } from "@/lib/exam-models";
 import { CloudFriend } from "./ui";
@@ -20,6 +20,7 @@ export function ExamResultReport({
   saved,
   saveError,
   isLoggedIn,
+  isHistoricalReview = false,
   onRetrySave,
   onReview,
   onRestart,
@@ -30,6 +31,7 @@ export function ExamResultReport({
   saved: boolean;
   saveError: string;
   isLoggedIn: boolean;
+  isHistoricalReview?: boolean;
   onRetrySave: () => void;
   onReview: (onlyWrong: boolean) => void;
   onRestart: () => void;
@@ -114,7 +116,7 @@ export function ExamResultReport({
         <div className="exam-result-top">
           <div className="exam-result-mascot">
             <CloudFriend />
-            <span>おつかれさまでした！</span>
+            <span>{isHistoricalReview ? `历史复盘 · ${formatDate(attempt.completedAt)}` : "おつかれさまでした！"}</span>
           </div>
           <motion.div
             className={`exam-result-stamp ${stampTone}`}
@@ -217,14 +219,16 @@ export function ExamResultReport({
         </div>
       </div>
 
-      <div className="result-save" role="status">
-        {saving ? (
-          <><LoaderCircle size={16} className="spin" /> 正在保存本次真题远征足迹…</>
-        ) : saved ? (
-          <><Check size={16} /> {isLoggedIn ? "本次远征成绩已同步到你的账号" : "本次远征成绩已保存在此浏览器"}</>
-        ) : null}
-      </div>
-      {saveError && (
+      {!isHistoricalReview && (
+        <div className="result-save" role="status">
+          {saving ? (
+            <><LoaderCircle size={16} className="spin" /> 正在保存本次真题远征足迹…</>
+          ) : saved ? (
+            <><Check size={16} /> {isLoggedIn ? "本次远征成绩已同步到你的账号" : "本次远征成绩已保存在此浏览器"}</>
+          ) : null}
+        </div>
+      )}
+      {!isHistoricalReview && saveError && (
         <div className="save-error" role="alert">
           <p>{saveError}</p>
           <button type="button" className="button secondary" onClick={onRetrySave} disabled={saving}>重试保存</button>
@@ -233,7 +237,7 @@ export function ExamResultReport({
 
       <div className="exam-result-actions">
         <button type="button" className="button primary exam-btn-warm" onClick={() => onReview(false)}>
-          <BookOpen size={17} /> 全卷复盘与听解原稿
+          <BookOpen size={17} /> 全卷复盘与答题卡
         </button>
         {attempt.correct < attempt.total && (
           <button type="button" className="button secondary" onClick={() => onReview(true)}>
@@ -246,7 +250,49 @@ export function ExamResultReport({
         <button type="button" className="button secondary" onClick={onRestart} disabled={saving}>
           <RotateCcw size={16} /> 重新挑战
         </button>
+        {isHistoricalReview && (
+          <Link href="/records" prefetch={false} className="button secondary">
+            <ArrowLeft size={16} /> 返回学习足迹
+          </Link>
+        )}
       </div>
+
+      {/* Per-section Pacing vs Official JLPT Duration */}
+      <section className="exam-pacing-card">
+        <div className="exam-pacing-head">
+          <h3><Clock3 size={16} /> 各科目段用时对比（{paper.year} 年 {paper.level} 官方考规）</h3>
+          <span>总用时 {formatDuration(attempt.durationSeconds)} / 规定 {activeSections.reduce((s, x) => s + x.durationMinutes, 0)} 分钟</span>
+        </div>
+        <div className="exam-pacing-grid">
+          {activeSections.map((sec) => {
+            const actualSec = attempt.sectionDurations[sec.id] ?? 0;
+            const officialSec = sec.durationMinutes * 60;
+            const diffSec = actualSec - officialSec;
+            const ratio = Math.min(130, Math.round((actualSec / Math.max(1, officialSec)) * 100));
+            const statusClass = diffSec > 0 ? "is-over" : "is-within";
+            const statusText = diffSec > 0
+              ? `超出 ${formatDuration(diffSec)}`
+              : diffSec === 0
+                ? "刚好按时"
+                : `充裕 ${formatDuration(Math.abs(diffSec))}`;
+            return (
+              <div key={sec.id} className={`exam-pacing-item ${statusClass}`}>
+                <div className="exam-pacing-row">
+                  <strong>{sec.titleZh}</strong>
+                  <span className="exam-pacing-badge">{statusText}</span>
+                </div>
+                <div className="exam-pacing-nums">
+                  <span>实际 <b>{formatDuration(actualSec)}</b></span>
+                  <small>官方规定 {sec.durationMinutes} 分钟</small>
+                </div>
+                <div className="exam-pacing-bar">
+                  <div style={{ width: `${Math.min(100, ratio)}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       <section className="exam-diagnosis-card">
         <h3>各大题得分诊断</h3>

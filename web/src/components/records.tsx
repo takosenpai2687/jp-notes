@@ -84,7 +84,7 @@ export function Records({ catalog, vocabularyLabels }: { catalog: Catalog; vocab
             <div className="record-row-main"><h2>{attempt.title} <span>{attempt.level}</span></h2><p><Clock3 size={13} /> {formatDate(attempt.completedAt)}<span>·</span>用时 {formatDuration(attempt.durationSeconds)}</p></div>
             <div className="record-breakdown"><strong>{attempt.correct} / {attempt.total} 正确</strong><span>{attempt.total - attempt.answered} 题留白 · 第一次选择计分</span></div>
             <Link href={`/quiz/${attempt.quizId}`} className="record-retry">再练一次 <ArrowRight size={16} /></Link>
-          </article>) : tab === "exams" ? examAttempts.slice(0, visible).map((attempt) => <article className="record-row" key={attempt.id}>
+          </article>) : tab === "exams" ? examAttempts.slice(0, visible).map((attempt) => <article className="record-row record-row-exam" key={attempt.id}>
             <span className={`score-medallion ${attempt.estimatedScore?.passed || attempt.percent >= 75 ? "high-score" : ""}`}>
               {attempt.estimatedScore ? <>{attempt.estimatedScore.total}<small>分</small></> : <>{attempt.percent}<small>%</small></>}
             </span>
@@ -96,7 +96,14 @@ export function Records({ catalog, vocabularyLabels }: { catalog: Catalog; vocab
               <strong>{attempt.correct} / {attempt.total} 正确（{attempt.percent}%）</strong>
               <span>{attempt.estimatedScore ? (attempt.estimatedScore.passed ? "估算已达合格线" : `估算未达合格线（${attempt.estimatedScore.passTotal}）`) : `练习 ${attempt.sectionIds.length} 个科目段`}</span>
             </div>
-            <Link href={`/exams?level=${attempt.level}`} className="record-retry">再次远征 <ArrowRight size={16} /></Link>
+            <div className="record-exam-actions">
+              <Link href={`/exams/${attempt.examId}?attempt=${encodeURIComponent(attempt.id)}`} prefetch={false} className="record-retry record-review-btn">
+                复盘详情 <ArrowRight size={16} />
+              </Link>
+              <Link href={`/exams?level=${attempt.level}`} prefetch={false} className="record-retry-sub">
+                再考
+              </Link>
+            </div>
           </article>) : reads.slice(0, visible).map((read) => <article key={read.noteId} className="record-row">
             <span className="score-medallion high-score"><Check size={23} /></span><div className="record-row-main"><h2>{read.note?.title ?? "已归档笔记"} <span>{read.note?.level}</span></h2><p>读懂于 {formatDate(read.readAt)}</p></div>
             {read.note ? <Link className="record-retry" href={`/notes/${read.noteId}`}>再读一遍 <ArrowRight size={16} /></Link> : <span className="muted">源笔记已移除</span>}

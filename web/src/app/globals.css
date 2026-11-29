@@ -2178,3 +2178,157 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
   .exam-domains-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .exam-result-actions .button { width: 100%; }
 }
+
+/* Timing selector, overtime banner, review mark sheet & pacing card */
+.exam-timing-bar {
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: #fffaf3;
+  border: 1px solid #f0e1d2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.exam-timing-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--exam-ink);
+}
+.exam-timing-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.exam-timing-note { font-size: 12px; color: var(--muted); line-height: 1.65; }
+
+.exam-timer-pill small { font-size: 11px; font-weight: 700; opacity: 0.78; margin-left: 2px; }
+.exam-overtime-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: linear-gradient(115deg, #fff8e6, #fff2dc);
+  border: 1.5px solid #ecc67b;
+  color: #87550a;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 14px;
+}
+.exam-overtime-banner > svg { flex: none; margin-top: 2px; color: #c47d15; }
+.exam-overtime-banner > span { flex: 1; }
+.exam-overtime-banner > button { flex: none; color: #9c6b1c; padding: 3px; border-radius: 6px; }
+.exam-overtime-banner > button:hover { background: #f7e1b1; }
+
+/* Upgraded Review Mark Sheet */
+.exam-sheet-review-summary {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff9f2;
+  border: 1px solid #efe1d2;
+  margin-bottom: 12px;
+}
+.exam-sheet-review-pills {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.exam-sheet-review-pills > span { display: inline-flex; align-items: center; gap: 3px; }
+.exam-sheet-review-pills .is-right { color: #2b7b5b; }
+.exam-sheet-review-pills .is-wrong { color: #b94e3f; }
+.exam-sheet-review-pills .is-blank { color: #677f90; }
+.exam-sheet-review-bar {
+  display: flex;
+  height: 7px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #e8eef3;
+  gap: 1px;
+}
+.exam-sheet-review-bar .seg-right { background: #4ea57f; }
+.exam-sheet-review-bar .seg-wrong { background: #dd7564; }
+.exam-sheet-review-bar .seg-blank { background: #b8c9d6; }
+.exam-sheet-group-label small.is-perfect { color: #2a7f5d; font-weight: 850; }
+.exam-sheet-row.is-blank { background: #f4f8fb; }
+.exam-sheet-row.is-blank .exam-sheet-verdict { color: #6c8394; }
+.exam-sheet-blank-tag { font-size: 10px; font-weight: 850; }
+.exam-bubble.is-wrong-pick { border-color: #d46a5a; color: #fff; }
+.exam-bubble.is-wrong-pick i { background: #d46a5a; }
+.exam-bubble.is-right-pick { border-color: #3d9871; color: #fff; }
+.exam-bubble.is-right-pick i { background: #3d9871; }
+
+/* Per-section Pacing Card in ExamResultReport */
+.exam-pacing-card {
+  padding: clamp(18px, 1.8vw, 28px) clamp(18px, 2vw, 32px);
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid #e3edf4;
+}
+.exam-pacing-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+.exam-pacing-head h3 { display: inline-flex; align-items: center; gap: 7px; font-size: clamp(14px, 1vw, 17px); font-weight: 800; }
+.exam-pacing-head span { font-size: 12px; font-weight: 750; color: var(--exam-ink); font-variant-numeric: tabular-nums; }
+.exam-pacing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.exam-pacing-item {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8fbfe;
+  border: 1px solid #e2eef6;
+}
+.exam-pacing-item.is-over { background: #fff9f2; border-color: #f0d7b8; }
+.exam-pacing-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.exam-pacing-row strong { font-size: 13px; color: var(--ink); font-weight: 800; }
+.exam-pacing-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e7f6ee;
+  color: #257354;
+}
+.exam-pacing-item.is-over .exam-pacing-badge { background: #ffefd9; color: #a66214; }
+.exam-pacing-nums {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.exam-pacing-nums b { font-size: 15px; color: var(--ink); font-weight: 850; }
+.exam-pacing-bar {
+  height: 7px;
+  border-radius: 99px;
+  background: #e6eff5;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.exam-pacing-bar > div { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5ab58d, #3a926e); }
+.exam-pacing-item.is-over .exam-pacing-bar > div { background: linear-gradient(90deg, #e7a55b, #d4793c); }
+
+/* Records Exam Review Actions */
+.record-exam-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.record-review-btn {
+  padding: 7px 13px;
+  border-radius: 10px;
+  background: #fff3e6;
+  color: var(--exam-ink-deep) !important;
+  border: 1px solid var(--exam-border);
+}
+.record-review-btn:hover { background: #fde6cf; }
+.record-retry-sub { font-size: 12px; color: var(--muted); font-weight: 700; padding: 6px 8px; border-radius: 8px; }
+.record-retry-sub:hover { color: var(--blue-dark); background: #eef7fd; }

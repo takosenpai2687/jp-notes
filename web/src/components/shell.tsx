@@ -30,7 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
   function navigation() {
     return (
       <>
-        <Link href="/" className="brand" onClick={() => setMenuOpen(false)}>
+        <Link href="/" prefetch={false} className="brand" onClick={() => setMenuOpen(false)}>
           <Logo />
         </Link>
         <nav className="navigation" aria-label="主导航">
@@ -38,6 +38,7 @@ export function Shell({ children }: { children: ReactNode }) {
             const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
             return (
               <Link key={item.href} href={item.href === "/" ? "/" : `${item.href}?level=${preferredLevel}`}
+                prefetch={false}
                 onClick={() => setMenuOpen(false)} className={`nav-link ${active ? "active" : ""}`}
                 aria-current={active ? "page" : undefined}>
                 {active && <motion.span layoutId="nav-indicator" className="nav-indicator" transition={{ type: "spring", stiffness: 350, damping: 32 }} />}
@@ -46,7 +47,7 @@ export function Shell({ children }: { children: ReactNode }) {
             );
           })}
           <div className="nav-divider" />
-          <Link href="/records" className={`nav-link ${pathname.startsWith("/records") ? "active" : ""}`}
+          <Link href="/records" prefetch={false} className={`nav-link ${pathname.startsWith("/records") ? "active" : ""}`}
             onClick={() => setMenuOpen(false)} aria-current={pathname.startsWith("/records") ? "page" : undefined}>
             <Footprints size={20} strokeWidth={1.8} /><span>学习足迹</span>
           </Link>
@@ -69,9 +70,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="workspace">
         <header className="topbar">
           <button className="icon-button mobile-menu" aria-label="打开导航" onClick={() => setMenuOpen(true)}><Menu size={23} /></button>
-          <Link href="/" className="mobile-brand" aria-label="tako-jp 首页"><Logo /></Link>
+          <Link href="/" prefetch={false} className="mobile-brand" aria-label="tako-jp 首页"><Logo /></Link>
           <nav className="breadcrumb" aria-label="面包屑">
-            <Link href="/" aria-label="返回主页"><House size={16} /><span>主页</span></Link>
+            <Link href="/" prefetch={false} aria-label="返回主页"><House size={16} /><span>主页</span></Link>
             <span aria-hidden="true">/</span>
             <span aria-current="page">{current?.label ?? "学习足迹"}</span>
           </nav>

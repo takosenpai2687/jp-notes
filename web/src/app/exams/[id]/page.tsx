@@ -12,13 +12,15 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ mode?: string; sections?: string; fresh?: string }>;
+  searchParams: Promise<{ mode?: string; sections?: string; fresh?: string; timed?: string; attempt?: string }>;
 }) {
   const { id } = await params;
   const query = await searchParams;
   const paper = getExamPaper(id);
   if (!paper) notFound();
   const mode: ExamMode = query.mode === "practice" ? "practice" : "mock";
+  const initialTimed = query.timed === "1";
+  const initialAttemptId = typeof query.attempt === "string" && query.attempt.trim() ? query.attempt.trim() : undefined;
   const requestedSections = query.sections
     ? query.sections.split(",").map((s) => s.trim()).filter(Boolean)
     : paper.sections.map((s) => s.id);
@@ -31,6 +33,8 @@ export default async function Page({
       paper={cnCdnBaseUrl ? undefined : paper}
       examMeta={{ id: paper.id, title: paper.title, version: paper.version }}
       initialMode={mode}
+      initialTimed={initialTimed}
+      initialAttemptId={initialAttemptId}
       initialSections={requestedSections}
       forceFresh={forceFresh}
       audioBaseUrl={audioBaseUrl}

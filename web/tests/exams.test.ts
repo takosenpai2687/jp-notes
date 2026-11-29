@@ -138,7 +138,11 @@ test("gradeExam computes full-paper 180-point reference estimate and section-onl
 
 test("exam draft supports mid-exam save and resume with timer, memos, and star placements", () => {
   const n4 = getExamPaper("n4-2018")!;
-  const draft = createFreshExamDraft(n4, "mock", n4.sections.map((s) => s.id));
+  const untimedDraft = createFreshExamDraft(n4, "mock", n4.sections.map((s) => s.id));
+  assert.equal(untimedDraft.timed, false, "Default exam draft must be untimed");
+
+  const draft = createFreshExamDraft(n4, "mock", n4.sections.map((s) => s.id), true);
+  assert.equal(draft.timed, true);
   draft.answers["v-1"] = 2;
   draft.flagged = ["v-1", "gr-16"];
   draft.memos["l-4-1"] = "お茶もう一杯";
@@ -147,6 +151,7 @@ test("exam draft supports mid-exam save and resume with timer, memos, and star p
 
   const parsed = parseExamDraft(JSON.stringify(draft), n4);
   assert.ok(parsed);
+  assert.equal(parsed.timed, true);
   assert.equal(parsed.answers["v-1"], 2);
   assert.deepEqual(parsed.flagged, ["v-1", "gr-16"]);
   assert.equal(parsed.memos["l-4-1"], "お茶もう一杯");

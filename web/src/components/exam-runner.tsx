@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Clock3,
-  Coffee, Eye, EyeOff, Flag, Grid2X2, HelpCircle, Languages, LogOut, RotateCcw,
+  Coffee, Eye, EyeOff, Flag, Grid2X2, HelpCircle, Languages, LoaderCircle, LogOut, RotateCcw,
   Send, Sparkles, Star, Trophy, X, ZoomIn,
 } from "lucide-react";
 import { formatDuration } from "@/lib/models";
@@ -29,14 +30,29 @@ import { ExamResultReport } from "./exam-result-report";
 const subscribe = () => () => {};
 const useHydrated = () => useSyncExternalStore(subscribe, () => true, () => false);
 
+function createDraftFromAttempt(paper: ExamPaper, attempt: ExamAttempt): ExamDraft {
+  const base = createFreshExamDraft(paper, attempt.mode, attempt.sectionIds, false);
+  return {
+    ...base,
+    id: attempt.id,
+    answers: { ...attempt.answers },
+    elapsedSecondsBySection: { ...base.elapsedSecondsBySection, ...attempt.sectionDurations },
+  };
+}
+
 function loadOrCreateDraft(
   paper: ExamPaper,
   key: string,
   requestedMode: ExamMode,
   requestedSections: string[],
+  requestedTimed: boolean,
   forceFresh: boolean,
+  historicalAttempt?: ExamAttempt,
 ): { draft: ExamDraft; resumed: boolean } {
-  const fresh = createFreshExamDraft(paper, requestedMode, requestedSections);
+  if (historicalAttempt) {
+    return { draft: createDraftFromAttempt(paper, historicalAttempt), resumed: false };
+  }
+  const fresh = createFreshExamDraft(paper, requestedMode, requestedSections, requestedTimed);
   if (typeof window === "undefined" || forceFresh) {
     if (typeof window !== "undefined" && forceFresh) {
       try { localStorage.setItem(key, JSON.stringify(fresh)); } catch {}
@@ -103,6 +119,8 @@ export function ExamRunner({
   paper: initialPaper,
   examMeta,
   initialMode,
+  initialTimed = false,
+  initialAttemptId,
   initialSections,
   forceFresh,
   audioBaseUrl,
@@ -110,11 +128,14 @@ export function ExamRunner({
   paper?: ExamPaper;
   examMeta: ExamMeta;
   initialMode: ExamMode;
+  initialTimed?: boolean;
+  initialAttemptId?: string;
   initialSections: string[];
   forceFresh: boolean;
   audioBaseUrl?: string;
 }) {
-  const { user, cnCdnBaseUrl } = useApp();
+  const { user, progress, loading, cnCdnBaseUrl } = useApp();
+  const hydrated = useHydrated();
   const scope = user?.id ?? "guest";
   const cacheKey = `${examMeta.id}:${examMeta.version}`;
   const [loadedState, setLoadedState] = useState<{ key: string; paper?: ExamPaper; error?: string }>(() => ({
@@ -169,14 +190,45 @@ export function ExamRunner({
     );
   }
 
+  const historicalAttempt = initialAttemptId
+    ? (progress.examAttempts ?? []).find((a) => a.id === initialAttemptId && a.examId === paper.id)
+    : undefined;
+
+  if (initialAttemptId && (!hydrated || (loading && !historicalAttempt))) {
+    return (
+      <div className="loading-panel" role="status">
+        <span className="loading-cloud" /> 正在读取这次远征的复盘记录…
+      </div>
+    );
+  }
+
+  if (initialAttemptId && !historicalAttempt) {
+    return (
+      <div className="empty-state">
+        <h2>没有找到这次远征记录</h2>
+        <p>这条记录可能属于其他账号，或仅保存在原浏览器中。</p>
+        <div className="exam-empty-actions">
+          <Link href="/records" prefetch={false} className="button primary">
+            <ArrowLeft size={16} /> 返回学习足迹
+          </Link>
+          <Link href={`/exams?level=${paper.level}`} prefetch={false} className="button secondary">
+            去 {paper.level} 远征大厅
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <ExamSession
-      key={`${paper.id}-${scope}-${forceFresh ? "fresh" : "resume"}`}
+      key={`${paper.id}-${scope}-${initialAttemptId ?? (forceFresh ? `fresh-${initialTimed}` : "resume")}`}
       paper={paper}
       scope={scope}
       initialMode={initialMode}
+      initialTimed={initialTimed}
       initialSections={initialSections}
       forceFresh={forceFresh}
+      historicalAttempt={historicalAttempt}
       audioBaseUrl={audioBaseUrl}
     />
   );
@@ -186,15 +238,19 @@ function ExamSession({
   paper,
   scope,
   initialMode,
+  initialTimed,
   initialSections,
   forceFresh,
+  historicalAttempt,
   audioBaseUrl,
 }: {
   paper: ExamPaper;
   scope: string;
   initialMode: ExamMode;
+  initialTimed: boolean;
   initialSections: string[];
   forceFresh: boolean;
+  historicalAttempt?: ExamAttempt;
   audioBaseUrl?: string;
 }) {
   const router = useRouter();
@@ -217,16 +273,21 @@ function ExamSession({
   const hydrated = useHydrated();
   const storageKey = examDraftStorageKey(scope, paper.id);
 
-  const [boot] = useState(() => loadOrCreateDraft(paper, storageKey, initialMode, initialSections, forceFresh));
+  const [boot] = useState(() =>
+    loadOrCreateDraft(paper, storageKey, initialMode, initialSections, initialTimed, forceFresh, historicalAttempt),
+  );
   const [draft, setDraft] = useState<ExamDraft>(boot.draft);
   const draftRef = useRef<ExamDraft>(boot.draft);
-  const [result, setResult] = useState<ExamAttempt | null>(null);
+  const [result, setResult] = useState<ExamAttempt | null>(historicalAttempt ?? null);
+  const isHistoricalReview = !!historicalAttempt && result?.id === historicalAttempt.id;
   const [reviewing, setReviewing] = useState(false);
   const [reviewWrongOnly, setReviewWrongOnly] = useState(false);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [exiting, setExiting] = useState(false);
+  const [overtimeDismissed, setOvertimeDismissed] = useState(false);
   const [showRuby, setShowRuby] = useState(true);
   const [verticalText, setVerticalText] = useState(true);
   const [practiceInstantCheck, setPracticeInstantCheck] = useState(false);
@@ -355,9 +416,18 @@ function ExamSession({
     window.scrollTo({ top: 0, behavior: reducedMotion ? "instant" : "smooth" });
   }, [activeSections, updateDraft, reducedMotion]);
 
-  // Countdown / Elapsed timer tick
+  // Warm up the /exams hub route in background so Save & Exit navigates immediately
   useEffect(() => {
-    if (result || draft.sectionBreakPending) return;
+    if (result) return;
+    const timer = setTimeout(() => {
+      router.prefetch(`/exams?level=${paper.level}`);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [router, paper.level, result]);
+
+  // Countdown / Elapsed timer tick (never force-exits on overtime)
+  useEffect(() => {
+    if (result || draft.sectionBreakPending || exiting) return;
     let tickCount = 0;
     const timer = setInterval(() => {
       tickCount += 1;
@@ -365,7 +435,7 @@ function ExamSession({
       const secId = cur.sectionIds[Math.min(cur.sectionIndex, cur.sectionIds.length - 1)];
       const prevRem = cur.remainingSecondsBySection[secId] ?? 0;
       const prevElap = cur.elapsedSecondsBySection[secId] ?? 0;
-      const nextRem = cur.mode === "mock" ? Math.max(0, prevRem - 1) : prevRem;
+      const nextRem = cur.timed ? Math.max(0, prevRem - 1) : prevRem;
       const next: ExamDraft = {
         ...cur,
         remainingSecondsBySection: { ...cur.remainingSecondsBySection, [secId]: nextRem },
@@ -375,19 +445,13 @@ function ExamSession({
       draftRef.current = next;
       setDraft(next);
       if (tickCount % 5 === 0) persistDraft(next);
-      if (cur.mode === "mock" && nextRem === 0 && prevRem > 0) {
-        if (cur.sectionIndex >= cur.sectionIds.length - 1) {
-          submitExam();
-        } else {
-          const paused = { ...next, sectionBreakPending: true };
-          draftRef.current = paused;
-          setDraft(paused);
-          persistDraft(paused);
-        }
+      if (cur.timed && nextRem === 0 && prevRem > 0) {
+        setOvertimeDismissed(false);
+        notify("本科目段已超出官方规定时间，不必担心，系统不会强制交卷，你可以继续从容作答。");
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, [result, draft.sectionBreakPending, persistDraft, submitExam]);
+  }, [result, draft.sectionBreakPending, exiting, persistDraft, notify]);
 
   // Flush draft on page hide / tab close so user never loses mid-exam progress
   useEffect(() => {
@@ -490,11 +554,13 @@ function ExamSession({
   }, [result, updateDraft]);
 
   const handleSaveAndExit = useCallback(() => {
+    if (exiting) return;
+    setExiting(true);
     persistDraft(draftRef.current);
     setExitOpen(false);
     notify("已保存本次真题进度与计时，随时可以从远征大厅继续。");
     router.push(`/exams?level=${paper.level}`);
-  }, [persistDraft, notify, router, paper.level]);
+  }, [exiting, persistDraft, notify, router, paper.level]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -526,13 +592,14 @@ function ExamSession({
   }
 
   function handleRestart() {
-    const fresh = createFreshExamDraft(paper, draft.mode, draft.sectionIds);
+    const fresh = createFreshExamDraft(paper, draft.mode, draft.sectionIds, draft.timed);
     draftRef.current = fresh;
     setDraft(fresh);
     persistDraft(fresh);
     setResult(null);
     setReviewing(false);
     setReviewWrongOnly(false);
+    setOvertimeDismissed(false);
     setSaved(false);
     setSaveError("");
   }
@@ -573,6 +640,7 @@ function ExamSession({
           saved={saved}
           saveError={saveError}
           isLoggedIn={!!user}
+          isHistoricalReview={isHistoricalReview}
           onRetrySave={() => void saveAttempt(result)}
           onReview={enterReview}
           onRestart={handleRestart}
@@ -598,7 +666,7 @@ function ExamSession({
           <p className="eyebrow">第 {draft.sectionIndex + 1} 科目段已完成</p>
           <h2>{activeSection.titleZh} · 交卷封袋！</h2>
           <p className="muted">
-            本段已涂卡 <strong>{sectionAnswered} / {sectionFlat.length}</strong> 题，用时 {formatDuration(elapsedSeconds)}。
+            本段已涂卡 <strong>{sectionAnswered} / {sectionFlat.length}</strong> 题，用时 {formatDuration(elapsedSeconds)}（官方规定 {activeSection.durationMinutes} 分钟）。
             深呼吸一下，准备好就开启下一袋试卷吧。
           </p>
           {nextSec && (
@@ -606,18 +674,18 @@ function ExamSession({
               <span>下一科目段</span>
               <strong>{nextSec.titleZh}（{nextSec.title}）</strong>
               <small>
-                {draft.mode === "mock" ? `限时 ${nextSec.durationMinutes} 分钟` : "不限时训练"}
+                {draft.timed ? `官方限时 ${nextSec.durationMinutes} 分钟（超时不强制交卷）` : `不限时模式（官方规定 ${nextSec.durationMinutes} 分钟）`}
                 {" · "}共 {flattenExamQuestions(paper, [nextSec.id]).length} 题
                 {nextSec.isListening ? " · 请佩戴耳机并调好音量" : ""}
               </small>
             </div>
           )}
           <div className="exam-break-actions">
-            <button type="button" className="button primary exam-btn-warm" onClick={startNextSection}>
+            <button type="button" className="button primary exam-btn-warm" onClick={startNextSection} disabled={exiting}>
               拆封下一段试卷 <ArrowRight size={17} />
             </button>
-            <button type="button" className="button secondary" onClick={handleSaveAndExit}>
-              <LogOut size={16} /> 先保存进度休息一下
+            <button type="button" className="button secondary" onClick={handleSaveAndExit} disabled={exiting}>
+              {exiting ? <><LoaderCircle size={16} className="spin" /> 正在返回大厅…</> : <><LogOut size={16} /> 先保存进度休息一下</>}
             </button>
           </div>
         </motion.section>
@@ -625,9 +693,20 @@ function ExamSession({
     );
   }
 
-  const timerUrgency = draft.mode === "mock"
-    ? remainingSeconds <= 180 ? "danger" : remainingSeconds <= 600 ? "warn" : "calm"
-    : "calm";
+  const officialSeconds = activeSection.durationMinutes * 60;
+  const isOvertime = elapsedSeconds > officialSeconds;
+  const overtimeSeconds = Math.max(0, elapsedSeconds - officialSeconds);
+  const timerUrgency = draft.timed
+    ? remainingSeconds === 0 || isOvertime
+      ? "warn"
+      : remainingSeconds <= 180
+        ? "danger"
+        : remainingSeconds <= 600
+          ? "warn"
+          : "calm"
+    : isOvertime
+      ? "warn"
+      : "calm";
 
   const hasPassage = !!current?.unit.passage;
   const selectedAns = current ? (draft.answers[current.question.key] ?? null) : null;
@@ -654,17 +733,34 @@ function ExamSession({
       <header className="exam-topbar">
         <div className="exam-topbar-left">
           {reviewing ? (
-            <button type="button" className="back-link exam-back-btn" onClick={() => setReviewing(false)}>
-              <ArrowLeft size={16} /> 返回成绩单
-            </button>
+            <>
+              <button type="button" className="back-link exam-back-btn" onClick={() => setReviewing(false)}>
+                <ArrowLeft size={16} /> 返回成绩单
+              </button>
+              {isHistoricalReview && (
+                <Link href="/records" prefetch={false} className="back-link exam-back-btn">
+                  返回足迹
+                </Link>
+              )}
+            </>
           ) : (
-            <button type="button" className="back-link exam-back-btn" onClick={() => setExitOpen(true)}>
-              <LogOut size={15} /> 保存并退出
+            <button
+              type="button"
+              className="back-link exam-back-btn"
+              onClick={() => {
+                router.prefetch(`/exams?level=${paper.level}`);
+                setExitOpen(true);
+              }}
+              disabled={exiting}
+            >
+              {exiting ? <><LoaderCircle size={15} className="spin" /> 返回中…</> : <><LogOut size={15} /> 保存并退出</>}
             </button>
           )}
           <div className="exam-title-block">
             <span className="exam-mode-badge">
-              {reviewing ? "复盘模式" : draft.mode === "mock" ? "全真远征" : "分部训练"}
+              {reviewing
+                ? isHistoricalReview ? "历史复盘" : "复盘模式"
+                : `${draft.mode === "mock" ? "全真远征" : "分部训练"} · ${draft.timed ? "限时" : "不限时"}`}
             </span>
             <h1>{paper.title}</h1>
             <small>{activeSection.titleZh}</small>
@@ -693,10 +789,26 @@ function ExamSession({
             </button>
           )}
 
-          {!reviewing && (
+          {reviewing && result ? (
+            <div className="exam-timer-pill tone-calm" aria-label="本段实际用时与官方规定时长">
+              <Clock3 size={15} />
+              <span>
+                用时 {formatDuration(result.sectionDurations[activeSection.id] ?? 0)}
+                <small> / 规定 {activeSection.durationMinutes}分</small>
+              </span>
+            </div>
+          ) : (
             <div className={`exam-timer-pill tone-${timerUrgency}`} aria-label="考试计时">
               <Clock3 size={16} />
-              <span>{draft.mode === "mock" ? formatDuration(remainingSeconds) : formatDuration(elapsedSeconds)}</span>
+              {draft.timed ? (
+                remainingSeconds > 0 ? (
+                  <span>剩余 {formatDuration(remainingSeconds)}<small> / {activeSection.durationMinutes}分</small></span>
+                ) : (
+                  <span>已超时 +{formatDuration(overtimeSeconds)}<small> · 规定 {activeSection.durationMinutes}分</small></span>
+                )
+              ) : (
+                <span>已用 {formatDuration(elapsedSeconds)}<small> / 规定 {activeSection.durationMinutes}分</small></span>
+              )}
             </div>
           )}
 
@@ -705,6 +817,20 @@ function ExamSession({
           </button>
         </div>
       </header>
+
+      {/* Gentle non-blocking overtime notice in timed mode */}
+      {!reviewing && draft.timed && remainingSeconds === 0 && !overtimeDismissed && (
+        <div className="exam-overtime-banner" role="status">
+          <Clock3 size={17} />
+          <span>
+            <strong>已超出 {paper.year} 年 {paper.level} 官方规定时长（{activeSection.durationMinutes} 分钟）</strong>
+            ：不必担心，系统不会强制交卷或退出，你可以继续从容作答，完成后手动交卷即可。
+          </span>
+          <button type="button" onClick={() => setOvertimeDismissed(true)} aria-label="关闭超时提示">
+            <X size={15} />
+          </button>
+        </div>
+      )}
 
       {/* Section Stepper (clickable in review or practice mode; progress indicator in mock mode) */}
       {activeSections.length > 1 && (
@@ -1244,10 +1370,14 @@ function ExamSession({
               currentKey={current.question.key}
               reviewing={reviewing}
               onJump={jumpToQuestion}
-              onSaveAndExit={() => setExitOpen(true)}
+              onSaveAndExit={() => {
+                router.prefetch(`/exams?level=${paper.level}`);
+                setExitOpen(true);
+              }}
               onFinishSection={() => setConfirmOpen(true)}
               finishLabel={isLastSection ? "完成远征 · 立即交卷" : `交卷并进入下一段`}
               saving={saving}
+              exiting={exiting}
             />
           </aside>
         </div>
@@ -1262,10 +1392,15 @@ function ExamSession({
           currentKey={current?.question.key ?? ""}
           reviewing={reviewing}
           onJump={jumpToQuestion}
-          onSaveAndExit={() => { setSheetOpen(false); setExitOpen(true); }}
+          onSaveAndExit={() => {
+            router.prefetch(`/exams?level=${paper.level}`);
+            setSheetOpen(false);
+            setExitOpen(true);
+          }}
           onFinishSection={() => { setSheetOpen(false); setConfirmOpen(true); }}
           finishLabel={isLastSection ? "完成远征 · 立即交卷" : "交卷并进入下一段"}
           saving={saving}
+          exiting={exiting}
         />
       </Modal>
 
@@ -1310,9 +1445,9 @@ function ExamSession({
           <p>当前暂停不会交卷，也不会影响历史成绩。</p>
         </div>
         <div className="dialog-actions">
-          <button type="button" className="button secondary" onClick={() => setExitOpen(false)}>继续作答</button>
-          <button type="button" className="button primary exam-btn-warm" onClick={handleSaveAndExit}>
-            保存进度并退出 <LogOut size={15} />
+          <button type="button" className="button secondary" onClick={() => setExitOpen(false)} disabled={exiting}>继续作答</button>
+          <button type="button" className="button primary exam-btn-warm" onClick={handleSaveAndExit} disabled={exiting}>
+            {exiting ? <><LoaderCircle size={15} className="spin" /> 正在返回大厅…</> : <>保存进度并退出 <LogOut size={15} /></>}
           </button>
         </div>
       </Modal>
