@@ -112,23 +112,6 @@ export async function saveRead(userId: string, read: NoteRead, client: DatabaseC
   if (!rows[0]) throw new Error("Saved reading record could not be read back.");
   return { noteId: rows[0].note_id, readAt: rows[0].read_at };
 }
-const speechRateWindowMs = 15 * 60 * 1000;
-const speechRateLimit = 60;
-
-export async function consumeSpeechLimit(key: string) {
-  const pool = database().pool;
-  const now = Date.now();
-  await pool.query("DELETE FROM speech_limits WHERE reset_at < $1", [now]);
-  const { rows } = await pool.query<{ count: number }>(`
-    INSERT INTO speech_limits(key, count, reset_at) VALUES ($1, 1, $2)
-    ON CONFLICT(key) DO UPDATE SET
-      count = CASE WHEN speech_limits.reset_at <= $3 THEN 1 ELSE speech_limits.count + 1 END,
-      reset_at = CASE WHEN speech_limits.reset_at <= $3 THEN EXCLUDED.reset_at ELSE speech_limits.reset_at END
-    RETURNING count
-  `, [key, now + speechRateWindowMs, now]);
-  if (!rows[0]) throw new Error("Speech rate limit was not recorded.");
-  return rows[0].count <= speechRateLimit;
-}
 
 export async function saveVocabularyAttempt(userId: string, attempt: VocabularyAttempt, client: DatabaseClient = database().pool) {
   await client.query(`INSERT INTO vocabulary_attempts (user_id, id, completed_at, payload) VALUES ($1, $2, $3, $4)

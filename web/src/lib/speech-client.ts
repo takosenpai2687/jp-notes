@@ -15,8 +15,8 @@ export function utf8Hex(text: string): string {
 }
 
 /**
- * Resolve pre-generated static speech MP3 URL on China Mainland CDN (Aliyun OSS/CDN).
- * Returns undefined when `cnCdnBaseUrl` is unset (overseas visitors stay on `/api/speech`).
+ * Resolve pre-generated static speech MP3 URL on the active CDN
+ * (Aliyun OSS for Mainland China, Cloudflare R2 for overseas).
  */
 export function resolveStaticSpeechUrl(
   target: SpeechRequest,
@@ -121,31 +121,15 @@ async function loadAudio(key: string, staticUrl?: string): Promise<Blob> {
       }
     }
   }
-  let response: Response | undefined;
-  if (staticUrl) {
-    try {
-      const cdnRes = await fetch(staticUrl, {
-        signal: AbortSignal.timeout(15_000),
-        cache: reload.has(key) ? "reload" : "force-cache",
-      });
-      if (cdnRes.ok) response = cdnRes;
-    } catch {
-      // Fall back transparently to `/api/speech` (Youdao)
-    }
+  if (!staticUrl) {
+    throw new Error("发音服务尚未配置静态 CDN，请稍后再试。");
   }
-  if (!response) {
-    response = await fetch(key, {
-      signal: AbortSignal.timeout(20_000), cache: reload.has(key) ? "reload" : "force-cache", credentials: "same-origin",
-    });
-  }
+  const response = await fetch(staticUrl, {
+    signal: AbortSignal.timeout(15_000),
+    cache: reload.has(key) ? "reload" : "force-cache",
+  });
   if (!response.ok) {
-    const type = response.headers.get("content-type") ?? "";
-    if (type.includes("application/json")) {
-      const data: unknown = await response.json();
-      const parsed = z.object({ error: z.string().min(1).max(300) }).safeParse(data);
-      if (parsed.success) throw new Error(parsed.data.error);
-    }
-    if (response.status === 404 || response.status === 501) throw new Error("发音服务尚未接入，请稍后再试。");
+    if (response.status === 404 || response.status === 501) throw new Error("该条目暂未收录离线发音。");
     throw new Error("发音请求失败，请稍后重试。");
   }
   const blob = await audioBlob(response);

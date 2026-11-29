@@ -6,7 +6,7 @@ import { gzipSync } from "node:zlib";
 import path from "node:path";
 import { getVocabulary, getVocabularyDataResponse, getVocabularyDataVersion } from "../src/lib/vocabulary.ts";
 import { initialKana, kanaGroup, kanaGroups, kanaRows, kanaVariants, normalizeKana, sampleWords, summarizeVocabularyAttempt, verbClassLabel, vocabularyAttemptInputSchema, vocabularyFingerprints, vocabularyLevels } from "../src/lib/vocabulary-models.ts";
-import { resolveSpeechText } from "../src/lib/speech.ts";
+import { resolveStaticSpeechUrl } from "../src/lib/speech-client.ts";
 import { emptyProgress, mergeProgress, progressSchema } from "../src/lib/models.ts";
 
 test("N5–N1 vocabulary preserves the complete original English datasets and groups by kana", () => {
@@ -17,7 +17,7 @@ test("N5–N1 vocabulary preserves the complete original English datasets and gr
     const words = getVocabulary(level);
     assert.equal(words.length, count);
     assert.equal(sampleWords(words).length, 10);
-    assert.equal(resolveSpeechText({ level, wordId: words[0].id, kind: "reading" }), words[0].reading);
+    assert.ok(resolveStaticSpeechUrl({ level, wordId: words[0].id, kind: "reading" }, "https://cdn.example.com/jp-notes", words[0].reading)?.endsWith(".mp3"));
     let previous = -1;
     for (const word of words) {
       assert.equal(word.level, level);

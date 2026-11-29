@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { claimSpeech, invalidateSpeech, requestSpeech, resolveStaticSpeechUrl, speechRequestSchema, speechUrl, utf8Hex } from "../src/lib/speech-client.ts";
+import { claimSpeech, invalidateSpeech, requestSpeech, resolveStaticSpeechUrl, speechRequestSchema, utf8Hex } from "../src/lib/speech-client.ts";
+
+const sampleStaticUrl = "https://cdn.example.com/jp-notes/speech/word/e38182e38186.mp3";
 
 test("speech requests allow only catalog identifiers, not arbitrary text or provider options", () => {
   assert.ok(speechRequestSchema.safeParse({ level: "N5", wordId: "word", kind: "reading" }).success);
@@ -14,35 +16,36 @@ test("speech requests allow only catalog identifiers, not arbitrary text or prov
     { level: "N5", wordId: "word", kind: "example", exampleId: -1 },
   ]) assert.equal(speechRequestSchema.safeParse(body).success, false);
 });
-test("speech transport validates responses, caches only audio and supports cancellation", async (t) => {
+
+test("speech transport loads static CDN audio, validates responses, caches audio and supports cancellation", async (t) => {
   const target = { level: "N5", wordId: "unit-audio", kind: "reading" } as const;
   const signal = new AbortController().signal;
-  let response = new Response("not connected", { status: 404 });
+  await assert.rejects(requestSpeech(target, signal), /尚未配置静态 CDN/);
+
+  let response = new Response("not found", { status: 404 });
   let requests = 0;
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     requests++;
-    assert.equal(url, speechUrl(target));
+    assert.equal(url, sampleStaticUrl);
     assert.equal(init.cache, "force-cache");
-    assert.equal(init.credentials, "same-origin");
     return response.clone();
   });
-  await assert.rejects(requestSpeech(target, signal), /尚未接入/);
-  response = Response.json({ error: "这个词已不在词库中" }, { status: 404 });
-  await assert.rejects(requestSpeech(target, signal), /不在词库/);
-  response = Response.json({ error: "额度不足" }, { status: 429 });
-  await assert.rejects(requestSpeech(target, signal), /额度不足/);
+  await assert.rejects(requestSpeech(target, signal, sampleStaticUrl), /暂未收录/);
+  response = new Response("server error", { status: 500 });
+  await assert.rejects(requestSpeech(target, signal, sampleStaticUrl), /发音请求失败/);
   response = Response.json({ audio: "not binary" });
-  await assert.rejects(requestSpeech(target, signal), /不是可播放音频/);
+  await assert.rejects(requestSpeech(target, signal, sampleStaticUrl), /不是可播放音频/);
   response = new Response(new Uint8Array(), { headers: { "Content-Type": "audio/mpeg" } });
-  await assert.rejects(requestSpeech(target, signal), /为空/);
+  await assert.rejects(requestSpeech(target, signal, sampleStaticUrl), /为空/);
   response = new Response(new Uint8Array([1, 2, 3]), { headers: { "Content-Type": "audio/mpeg" } });
-  assert.equal((await requestSpeech(target, signal)).size, 3);
-  assert.equal((await requestSpeech(target, signal)).size, 3);
-  assert.equal(requests, 6);
+  assert.equal((await requestSpeech(target, signal, sampleStaticUrl)).size, 3);
+  assert.equal((await requestSpeech(target, signal, sampleStaticUrl)).size, 3);
+  assert.equal(requests, 5);
   const controller = new AbortController();
   controller.abort();
-  await assert.rejects(requestSpeech(target, controller.signal), { name: "AbortError" });
+  await assert.rejects(requestSpeech(target, controller.signal, sampleStaticUrl), { name: "AbortError" });
 });
+
 test("claiming playback stops the previous speaker and stale releases do not cancel the new one", () => {
   let stoppedA = 0, stoppedB = 0;
   const releaseA = claimSpeech(() => { stoppedA++; });
@@ -75,18 +78,18 @@ test("persistent audio survives memory eviction and invalidation reloads broken 
   });
   const signal = new AbortController().signal;
   const target = { level: "N4", wordId: "persistent-clip", kind: "reading" } as const;
-  await requestSpeech(target, signal);
-  for (let index = 0; index < 49; index++) await requestSpeech({ ...target, wordId: `evict-${index}` }, signal);
+  await requestSpeech(target, signal, sampleStaticUrl);
+  for (let index = 0; index < 49; index++) await requestSpeech({ ...target, wordId: `evict-${index}` }, signal, sampleStaticUrl);
   assert.equal(requests, 50);
-  await requestSpeech(target, signal);
+  await requestSpeech(target, signal, sampleStaticUrl);
   assert.equal(requests, 50, "must reuse persistent audio after memory cache eviction");
   await invalidateSpeech(target);
-  await requestSpeech(target, signal);
+  await requestSpeech(target, signal, sampleStaticUrl);
   assert.equal(requests, 51);
   assert.equal(mode, "reload");
 });
 
-test("concurrent callers share synthesis and cancelled playback does not waste the result", async (t) => {
+test("concurrent callers share fetches and cancelled playback does not waste the result", async (t) => {
   let requests = 0;
   let complete: ((response: Response) => void) | undefined;
   t.mock.method(globalThis, "fetch", async () => {
@@ -95,8 +98,8 @@ test("concurrent callers share synthesis and cancelled playback does not waste t
   });
   const target = { level: "N4", wordId: "concurrent-clip", kind: "reading" } as const;
   const controller = new AbortController();
-  const first = requestSpeech(target, controller.signal);
-  const second = requestSpeech(target, new AbortController().signal);
+  const first = requestSpeech(target, controller.signal, sampleStaticUrl);
+  const second = requestSpeech(target, new AbortController().signal, sampleStaticUrl);
   const cancelled = assert.rejects(first, { name: "AbortError" });
   controller.abort();
   await new Promise<void>((resolve) => setImmediate(resolve));
@@ -105,11 +108,11 @@ test("concurrent callers share synthesis and cancelled playback does not waste t
   complete(new Response(new Uint8Array([1]), { headers: { "Content-Type": "audio/mpeg" } }));
   await cancelled;
   assert.equal((await second).size, 1);
-  assert.equal((await requestSpeech(target, new AbortController().signal)).size, 1);
+  assert.equal((await requestSpeech(target, new AbortController().signal, sampleStaticUrl)).size, 1);
   assert.equal(requests, 1);
 });
 
-test("resolveStaticSpeechUrl builds deterministic CN OSS URLs for readings and examples", () => {
+test("resolveStaticSpeechUrl builds deterministic CDN URLs for readings and examples", () => {
   assert.equal(utf8Hex("あう"), "e38182e38186");
   assert.equal(
     resolveStaticSpeechUrl({ level: "N5", wordId: "n5-1", kind: "reading" }, "https://cdn.example.com/jp-notes/", "あう"),
