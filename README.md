@@ -7,9 +7,9 @@
 > [!TIP]
 > **🎉 真题远征现已全等级开放！** 完整收录 **JLPT N5–N1 全部 5 个难度 × 2012 & 2018 官方试题集（共 10 套 · 1,001 题）**，含全量插图、听解音频、听解原稿、分段计时、仿真涂卡与中途存档续考 → [立即前往真题远征](https://tako-jp.netlify.app/exams)
 
-[![tako-jp 真题远征答题界面预览（1920px）：插图题、听解播放器与メモ便签、右侧仿真答题卡](./web/docs/images/exams-desktop-20261129.png)](https://tako-jp.netlify.app/exams)
+![tako-jp 真题远征答题界面预览（1920px）：插图题、听解播放器与メモ便签、右侧仿真答题卡](./web/docs/images/exams-desktop-20261129.png)
 
-[![tako-jp 首页大屏预览（1920px）](./web/docs/images/home-desktop-20261129.png)](https://tako-jp.netlify.app/)
+![tako-jp 首页大屏预览（1920px）](./web/docs/images/home-desktop-20261129.png)
 
 ## 可以做什么
 
