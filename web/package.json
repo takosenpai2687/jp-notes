@@ -14,6 +14,8 @@
     "test:e2e": "playwright test",
     "export:cdn": "node --experimental-strip-types scripts/export-cdn-bundle.mjs",
     "export:notes": "node --experimental-strip-types scripts/export-notes-cdn.mjs",
+    "quiz:validate": "node --experimental-strip-types scripts/validate-quizzes.mjs",
+    "quiz:missing": "node --experimental-strip-types scripts/validate-quizzes.mjs --missing",
     "db:import:sqlite": "node --experimental-strip-types scripts/import-sqlite.ts"
   },
   "dependencies": {

@@ -1,96 +1,98 @@
 ---
 name: quiz
-description: Generate a JLPT-style grammar quiz JSON from a note or grammar point found under notes/ when the user asks for quiz questions, practice, 考题, 出题, 测试, or invokes /quiz.
+description: Generate or validate JLPT-style grammar quiz JSONs from notes under notes/raw/ when the user asks for quiz questions, practice, 考题, 出题, 测试, 增量出题, or invokes /quiz.
 ---
 
 # Quiz
 
-Turn a note (or a grammar point) under `notes/` into a JLPT-style multiple-choice
-quiz, delivered as one JSON file. **The JSON is the only artefact — do not build
-or write any HTML.**
+Turn a note (or a batch of notes) under `notes/raw/` into a JLPT-style
+multiple-choice quiz, delivered as one JSON file under `quiz/`.
+**The JSON is the only artefact — do not build or write any HTML.**
+
+## Incremental vs. Full Mode
+
+- **Incremental mode (default when the user adds new notes)**:
+  Run `npm run quiz:validate -- --missing` inside `web/` to list notes under
+  `notes/raw/` that do not yet have a paired `quiz/<level>/<filename>.json`.
+  Only generate quizzes for those missing notes (or notes explicitly named by
+  the user). Never overwrite untouched existing quizzes unless asked.
+- **Single-note mode**: Resolve the topic the user named against `notes/raw/**/*.md`.
+- **Full rebuild mode**: Only when the user explicitly asks to regenerate all quizzes.
 
 ## Workflow
 
-1. **Locate the note.** Resolve the topic the user named against `notes/**/*.md`.
-   - Match by keyword in the filename or the note's title (e.g. `/quiz 动词ば形`
-     → `notes/raw/n4/22.ば形.md`, whose `#` heading is 动词ば形).
-   - If several notes match, pick the most specific and say which you used.
-   - If none match, say what you looked for and ask the user to confirm the topic;
-     do not invent a note path.
-   - The folder (`n5` / `n4` / `n3` / `n2` / `n1`) fixes the JLPT level (`n4` → N4,
-     `n5` → N5, etc.). The leading number in the filename is the lesson number `no`
-     (e.g. `22.ば形.md` → `no: "22"`). Even when the user does not name the level or
-     lesson, you must derive both from the matched note's path and filename.
-   - The output file mirrors the note path under `quiz/`: `notes/raw/n4/22.ば形.md`
-     → `quiz/n4/22.ば形.json` (same leading number, same topic name, same level
-     folder).
+1. **Locate the note.** Resolve the topic against `notes/raw/**/*.md`.
+   - Match by keyword in the filename or `#` title (e.g. `动词ば形` → `notes/raw/n4/22.ば形.md`).
+   - Derive `level` from the folder (`n5`→`N5`, `n4`→`N4`, `n3`→`N3`, `n2`→`N2`, `n1`→`N1`)
+     and `no` from the leading number in the filename (`22.ば形.md` → `no: "22"`).
+   - Output path mirrors the note path under `quiz/`:
+     `notes/raw/n4/22.ば形.md` → `quiz/n4/22.ば形.json`.
 
-2. **Read and summarize.** Read the matched note. Extract 4–7 knowledge points as
-   one-line Chinese items for the `summary` array — the conjugation rules, the
-   meanings, and the fixed patterns the note teaches.
+2. **Read and summarize.** Read the matched note. Extract 4–7 concise one-line
+   Chinese knowledge points for `summary` (rules, meanings, connections, and
+   fixed patterns taught in the note).
 
-3. **Write questions from the note's own example sentences.** The note's examples
-   (例句 / 例) are the primary source — never invent a sentence. Rules:
-   - **真题 / 例题 are mandatory.** If the note contains a 真题 (past/real exam
-     questions) or 例题 (worked examples) section — any item that already ships
-     with its own options and answer — you MUST include EVERY one of them
-     verbatim: copy the stem exactly, keep the same four options in the same
-     order, keep the same correct answer. Never paraphrase, merge, reorder, or
-     drop a 真题 / 例题. Label them `真题1`, `真题2`, `例题1`… in `source`. They
-     are required in addition to, never instead of, the other questions.
-   - Turn EVERY example sentence into one question: copy it verbatim and blank
-     out (`＿＿＿`) exactly the word that carries the grammar point (the particle,
-     the auxiliary, the pattern, or the conjugated form). The rest stays
-     untouched, including any context in parentheses.
-   - For verb / adjective conjugation notes (变形), the conjugation rules and the
-     变形表 are the focus: add one conjugation question per rule or table row
-     (e.g. 言う→言えば), and blank the conjugated form. These are conjugation
-     questions, not sentence-pattern questions — match what the note is about.
-   - For concept / overview notes with no example sentences, write a few
-     definition-based questions from the note's own content instead (what a term
-     means, what it does, which item belongs to the list). Label them with the
-     note section, e.g. `什么是形式体言`.
-   - There is no fixed count: cover all examples and all conjugation points, so a
-     rich note yields more questions. Do not pad with off-topic sentences.
-   - `source` (required) names where the question came from — a short label such
-     as `意义①例句`, `变形表·言う`, `相关句型②～ば～ほど`, `例2·情感`. One label
-     per question.
-   - One correct answer; distractor options are the note's own warned-about
-     mistakes (wrong conjugation, wrong particle, right form in the wrong
-     context), never random Japanese.
-   - Level-appropriate: match the vocabulary and grammar level of the matched note.
-   - `answer` is the zero-based index of the correct option.
-   - `explain` is ONE Chinese sentence: the core knowledge point. `translation`
-     is the whole sentence rendered in natural Chinese. `tip` is ONE optional
-     sentence of test-taking skill. Keep all three short — no deep detail.
+3. **Write JLPT-grade questions from the note's own content.**
+   - **真题 / 例题 are mandatory & verbatim.** If the note contains any 真题 or 例题
+     that already ships with its own options and answer, include EVERY one of them
+     verbatim (same stem, same 4 options in the same order, same answer). Label
+     them `真题1`, `真题2`, `例题1`… in `source`.
+   - **Note examples come first.** Turn the note's example sentences (例句 / 例)
+     into natural JLPT-style blank-fill questions (`＿＿＿`). Keep the rest of the
+     sentence faithful to the note (you may strip markdown formatting like `<u>`,
+     `**`, inline pinyin/furigana hints that give away the answer, or Chinese
+     translation parentheses).
+   - **STRICT SINGLE-ANSWER RULE (zero dual-correct options).**
+     Every question MUST have **exactly one** grammatically and semantically valid
+     answer in real Japanese. **Never** use a synonymous or interchangeable form
+     as a distractor:
+     - Bad: `暇が＿＿＿、見てください。` with both `あれば` and `あったら` (both are valid!).
+     - Bad: `昨日は喫茶店で元カレ＿＿＿会いました。` with both `に` and `と` (both are valid!).
+     - Bad: `夏休みに日本＿＿＿行きます。` with both `に` and `へ` (both are valid!).
+     - Good distractors are **genuinely wrong in this sentence**: wrong conjugation
+       (`ありば`, `行くれば`), wrong connection (`借りるに`, `するば`), or a particle/form
+       that breaks the sentence grammar or contradicts the context.
+   - **Avoid monotonous single-word answers.** For particle or single-pattern notes
+     (e.g. `格助词に`), do NOT make every question have the literal same answer string
+     (`"に"`). Mix direct particle blanks with **connected-chunk blanks** (e.g. `借りに`
+     testing `ます形去ます＋に`, `のに` testing `～のに使う`, `よければ` testing `いい→よければ`)
+     and occasional usage-discrimination questions so learners must actually read the sentence.
+   - **Question Count Tier Rule (Hard Cap ≤ 10 for standard notes):**
+     - **Light note** (single concept or 1–3 points / few examples, e.g. `形式体言の`, `とき`, `のに`): **4–6 questions** (never pad with off-topic filler).
+     - **Standard note** (regular grammar lesson with 4–10 usages or conjugation rules, e.g. `ば形`, `格助词に`, `て形`): **7–10 questions** (hard cap **10**). Pick at most **1 most representative / error-prone example per distinct point** instead of repeating near-identical sentences.
+     - **Past-exam collection note (only exception)** (e.g. `16.5.授受动词真题.md` containing many verbatim 真题/例题): preserve 100% of verbatim 真题/例题 even if >10; do not add extra newly-authored questions if verbatim items already reach ≥10.
+   - **Conjugation tables: representative, not mechanical spam.** For verb/adjective
+     conjugation notes (变形), cover every distinct rule group (一类/二类/三类/い形/な形)
+     and every key irregular/exception (e.g. `行く`, `来る`, `する`, `いい`, `ない`)
+     within the **7–10 question budget**, preferring short natural sentences over
+     mechanical `原形 → ＿＿＿` rows.
+   - **Balanced answer positions.** Distribute `answer` (`0`, `1`, `2`, `3`) evenly
+     across the quiz. Avoid clustering answers on index `0` or repeating the same
+     index 3+ times in a row (except where verbatim 真题/例题 fix the order).
+   - **Level-appropriate.** N5 quizzes use N5 vocabulary/grammar; N4 uses N4, etc.
+   - **Concise, accurate explanations.**
+     - `source`: short label pointing to the note section/example (e.g. `意义①例句`, `相关句型③～さえ～ば`).
+     - `explain`: ONE crisp Chinese sentence stating the exact rule/reason why the answer is right (and why key trap is wrong if helpful).
+     - `translation`: natural Chinese translation of the complete sentence (with the blank filled).
+     - `tip` (optional): ONE short test-taking or memory tip, never contradicting `explain`.
 
-4. **Self-review before writing (required).** Re-read every question you wrote and
-   check, one by one, that:
-   - every 真题 / 例题 in the note appears in the quiz verbatim — same stem, same
-     options in the same order, same answer — and none was dropped or reworded;
-   - every stem is a verbatim example sentence from the note (or a conjugation-
-     table entry, or a definition drawn from the note's own content), and
-     `source` points to the right place;
-   - the marked answer is actually correct — re-derive the conjugation or usage
-     against the note, don't trust your first pass;
-   - every other option is genuinely wrong for the blank (no accidental second
-     correct answer, no option that reads as a typo);
-   - the blank sits where the tested point is, and the sentence stays natural
-     without the blank;
-   - `explain` names the same rule the `answer` uses, `tip` does not
-     contradict it, and `translation` faithfully renders the full sentence
-     (including the blank, now filled with the correct option);
-   - the level matches the note's folder (n5→N5, n4→N4, etc.).
-   Fix anything that fails before writing; never ship a question you could not
-   justify.
+4. **Machine validation (required).** Run inside `web/`:
+   ```bash
+   npm run quiz:validate -- quiz/<level>/<filename>.json
+   ```
+   Fix every reported error or warning (schema, duplicate options, missing blank,
+   skewed answer distribution, etc.).
 
-5. **Write the JSON.** Write the quiz JSON to its permanent path:
-   `quiz/<n5|n4|n3|n2|n1>/<N>.<topic>.json`, mirroring the note filename. That JSON
-   file is the only artefact — do not build or write any HTML.
+5. **Independent self-review / blind review (required).**
+   Re-read every question critically (or run a separate reviewer subagent for batch jobs):
+   - Substitute each of the 3 distractors into `stem` — confirm NONE of them forms a
+     valid, natural Japanese sentence!
+   - Confirm `answer` matches `explain` and `translation`.
+   - Confirm every 真题 / 例题 from the note was preserved verbatim.
 
-6. **Report.** Give the JSON path as a link and the question count.
+6. **Report.** Give the JSON path(s), question count(s), and validation summary.
 
-## Quiz JSON schema
+## Quiz JSON Schema
 
 ```json
 {
@@ -98,37 +100,19 @@ or write any HTML.**
   "level": "N4",
   "no": "22",
   "subtitle": "基于笔记 notes/raw/n4/22.ば形.md",
-  "summary": ["ば形：一类 う段→え段＋ば，二类 去る＋れば，三类 する→すれば／来る→くれば"],
+  "summary": [
+    "ば形主要用于表示假定（如果…）和「一…就…」。"
+  ],
   "questions": [
     {
-      "stem": "春に＿＿＿、桜が咲きます。",
+      "stem": "暇が＿＿＿、見てください。",
       "source": "意义①例句",
-      "options": ["なれば", "なると", "なるたら", "なって"],
-      "answer": 0,
-      "explain": "一类动词なる的ば形是「う段→え段＋ば」，所以是なれば。",
-      "translation": "一到春天，樱花就开了。",
-      "tip": "看到「ば形」先想：一类变え段，二类去る加れば。"
+      "options": ["ありば", "あれば", "あるば", "あらば"],
+      "answer": 1,
+      "explain": "一类动词「ある」的ば形遵循「う段→え段＋ば」，因此是「あれば」。",
+      "translation": "如果有空，请看一下。",
+      "tip": "一类动词变ば形：词尾假名变成同行え段再加「ば」。"
     }
   ]
 }
 ```
-
-- `stem` uses `＿＿＿` (or `＿`) to mark the blank.
-- `source` is required — a short label naming the note's section / example the
-  question came from (e.g. `意义①例句`, `变形表·言う`, `例2·情感`).
-- `options` is always exactly four strings.
-- `explain` is required (core knowledge point); `translation` is required (the
-  full sentence translated into Chinese); `tip` is optional.
-- Top-level: `title`, `level`, `no` are required. `subtitle`, `summary` are
-  optional.
-
-## Rules
-
-- Never invent a note or a grammar point that is not in the matched note. If the
-  note is thin, write fewer questions instead of padding with off-topic items.
-- **真题 and 例题 are non-negotiable:** whenever the note contains them, every one
-  must appear in the quiz exactly as written (stem, options, answer), even if
-  that makes the quiz longer. Never substitute invented questions for them.
-- Keep the whole quiz in the note's own language register: Chinese explanations,
-  Japanese stems/options.
-- The JSON is the only output: do not build or write any HTML.
