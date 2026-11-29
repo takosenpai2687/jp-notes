@@ -1,0 +1,21 @@
+# AGENTS.md
+
+Project guide for AI coding agents working in `tako-jp` (`jp-notes`).
+
+## Repository Layout
+
+- `notes/raw/<level>/`: Source Markdown grammar notes (N5–N1). Pushing changes on `main` automatically syncs compiled `notes/n*.json` to both Aliyun OSS and Cloudflare R2 via `.github/workflows/sync-notes-cdn.yml`.
+- `quiz/<level>/`: Structured JLPT grammar quiz JSONs paired with notes (served directly by Netlify).
+- `exams/jlpt/<level>/<year>/`: Structured JLPT past-exam `paper.json` + WebP illustrations (source of truth for exam rendering and server-side grading). Listening MP3s are hosted on dual CDN (Aliyun OSS for CN, Cloudflare R2 for overseas) and ignored in git under `web/public/exams/audio/`.
+- `raw/`: Read-only archive of original PDFs/MP3s. **Never modify files under `raw/`.**
+- `web/`: Next.js 16 (App Router, React 19, TypeScript, Tailwind v4) web application deployed on Netlify with PostgreSQL.
+
+## Skills
+
+- **Generate grammar quizzes from notes**: Follow [`.agents/skills/quiz/SKILL.md`](./.agents/skills/quiz/SKILL.md) whenever the user asks to generate quiz questions, practice, 考题, 出题, or 测试 from `notes/`.
+
+## Verification Commands (`web/`)
+
+- Type check: `npm run typecheck`
+- Unit tests: `npm test`
+- Build: `npm run build`

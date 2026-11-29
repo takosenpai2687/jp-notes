@@ -1,7 +1,6 @@
 ---
 name: quiz
-description: Generate a JLPT-style grammar quiz JSON from a note or grammar point found under notes/.
-whenToUse: The user asks for quiz questions, practice, 考题, 出题, 测试, or invokes /quiz.
+description: Generate a JLPT-style grammar quiz JSON from a note or grammar point found under notes/ when the user asks for quiz questions, practice, 考题, 出题, 测试, or invokes /quiz.
 ---
 
 # Quiz
@@ -18,10 +17,10 @@ or write any HTML.**
    - If several notes match, pick the most specific and say which you used.
    - If none match, say what you looked for and ask the user to confirm the topic;
      do not invent a note path.
-   - The folder (`n4` / `n5`) fixes the JLPT level: `n4` → N4, `n5` → N5. The
-     leading number in the filename is the lesson number `no` (e.g. `22.ば形.md`
-     → `no: "22"`). Even when the user does not name the level or lesson, you
-     must derive both from the matched note's path and filename.
+   - The folder (`n5` / `n4` / `n3` / `n2` / `n1`) fixes the JLPT level (`n4` → N4,
+     `n5` → N5, etc.). The leading number in the filename is the lesson number `no`
+     (e.g. `22.ば形.md` → `no: "22"`). Even when the user does not name the level or
+     lesson, you must derive both from the matched note's path and filename.
    - The output file mirrors the note path under `quiz/`: `notes/raw/n4/22.ば形.md`
      → `quiz/n4/22.ば形.json` (same leading number, same topic name, same level
      folder).
@@ -59,7 +58,7 @@ or write any HTML.**
    - One correct answer; distractor options are the note's own warned-about
      mistakes (wrong conjugation, wrong particle, right form in the wrong
      context), never random Japanese.
-   - Level-appropriate: N4 questions use N4 vocabulary and N4 grammar, N5 uses N5.
+   - Level-appropriate: match the vocabulary and grammar level of the matched note.
    - `answer` is the zero-based index of the correct option.
    - `explain` is ONE Chinese sentence: the core knowledge point. `translation`
      is the whole sentence rendered in natural Chinese. `tip` is ONE optional
@@ -81,13 +80,13 @@ or write any HTML.**
    - `explain` names the same rule the `answer` uses, `tip` does not
      contradict it, and `translation` faithfully renders the full sentence
      (including the blank, now filled with the correct option);
-   - the level matches the note's folder (n4→N4, n5→N5).
+   - the level matches the note's folder (n5→N5, n4→N4, etc.).
    Fix anything that fails before writing; never ship a question you could not
    justify.
 
 5. **Write the JSON.** Write the quiz JSON to its permanent path:
-   `quiz/<n4|n5>/<N>.<topic>.json`, mirroring the note filename. That JSON file is
-   the only artefact — do not build or write any HTML.
+   `quiz/<n5|n4|n3|n2|n1>/<N>.<topic>.json`, mirroring the note filename. That JSON
+   file is the only artefact — do not build or write any HTML.
 
 6. **Report.** Give the JSON path as a link and the question count.
 

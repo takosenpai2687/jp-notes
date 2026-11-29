@@ -17,7 +17,7 @@ import {
 } from "../src/lib/exam-models.ts";
 import { createFreshExamDraft, parseExamDraft } from "../src/lib/exam-draft.ts";
 
-test("all 10 official JLPT exams (N5-N1, 2012 & 2018) load with all illustrations and public audio", () => {
+test("all 10 official JLPT exams (N5-N1, 2012 & 2018) load with all illustrations and audio metadata", () => {
   const papers = loadExams();
   const expected: Record<string, { questions: number; minutes: number; sections: number; level: "N5" | "N4" | "N3" | "N2" | "N1" }> = {
     "n5-2018": { questions: 91, minutes: 105, sections: 3, level: "N5" },
@@ -42,12 +42,17 @@ test("all 10 official JLPT exams (N5-N1, 2012 & 2018) load with all illustration
     assert.equal(paper.totalMinutes, spec.minutes, `${id} duration mismatch`);
     assert.equal(paper.sections.length, spec.sections, `${id} section count mismatch`);
 
+    const localAudioRoot = path.join(process.cwd(), "public", "exams", "audio");
+    const hasLocalAudio = existsSync(localAudioRoot);
     const assetsDir = path.join(repoRoot, "exams", "jlpt", paper.level.toLowerCase(), String(paper.year), "assets");
     for (const sec of paper.sections) {
       for (const group of sec.groups) {
         if (group.audioFile) {
-          const audioPath = path.join(process.cwd(), "public", "exams", "audio", paper.id, group.audioFile);
-          assert.ok(existsSync(audioPath), `Missing public audio: ${audioPath}`);
+          assert.match(group.audioFile, /\.mp3$/i, `Invalid audio filename: ${id}/${group.audioFile}`);
+          if (hasLocalAudio) {
+            const audioPath = path.join(localAudioRoot, paper.id, group.audioFile);
+            assert.ok(existsSync(audioPath), `Missing public audio: ${audioPath}`);
+          }
         }
         if (group.example?.image) {
           assert.ok(existsSync(path.join(assetsDir, group.example.image)), `Missing example image: ${id}/${group.example.image}`);
