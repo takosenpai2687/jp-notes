@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  BookOpen, FileText, Pause, Play, RotateCcw, RotateCw, Volume1, Volume2, VolumeX,
+  BookOpen, FileText, Gauge, LocateFixed, Pause, Play, RotateCcw, RotateCw, Volume1, Volume2, VolumeX,
 } from "lucide-react";
 import { resolveExamAudioUrl } from "@/lib/exam-models";
 import type { ExamGroup, ExamMode, ExamQuestion } from "@/lib/exam-models";
@@ -179,18 +179,21 @@ export function ExamListeningDeck({
           </span>
           <div className="exam-radio-badges">
             {canSeek && question.cueStart !== undefined && (
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.94 }}
                 className="exam-cue-btn"
                 onClick={() => seek(question.cueStart!)}
                 title={`跳到本题录音位置（${formatDuration(Math.floor(question.cueStart))}）`}
               >
-                定位本题
-              </button>
+                <LocateFixed size={13} /> 定位本题
+              </motion.button>
             )}
-            <span className={`exam-radio-mode-pill${canSeek ? "" : " is-mock"}`}>
-              {canSeek ? "可拖拽 · 变速" : `广播模式${audioPausedCount > 0 ? ` · 暂停${audioPausedCount}` : ""}`}
-            </span>
+            {!canSeek && (
+              <span className="exam-radio-mode-pill is-mock">
+                {`广播模式${audioPausedCount > 0 ? ` · 暂停${audioPausedCount}` : ""}`}
+              </span>
+            )}
           </div>
         </div>
 
@@ -227,7 +230,7 @@ export function ExamListeningDeck({
                 title="后退 5 秒"
                 aria-label="后退 5 秒"
               >
-                <RotateCcw size={18} strokeWidth={1.9} />
+                <RotateCcw size={21} strokeWidth={1.9} />
                 <span>5</span>
               </motion.button>
             )}
@@ -239,7 +242,7 @@ export function ExamListeningDeck({
               onClick={togglePlay}
               aria-label={playing ? "暂停听力录音" : "播放听力录音"}
             >
-              {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" style={{ marginLeft: 1.5 }} />}
+              {playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" style={{ marginLeft: 2 }} />}
             </motion.button>
 
             {canSeek && (
@@ -251,7 +254,7 @@ export function ExamListeningDeck({
                 title="前进 5 秒"
                 aria-label="前进 5 秒"
               >
-                <RotateCw size={18} strokeWidth={1.9} />
+                <RotateCw size={21} strokeWidth={1.9} />
                 <span>5</span>
               </motion.button>
             )}
@@ -289,17 +292,19 @@ export function ExamListeningDeck({
 
           <div className="exam-radio-utilities">
             {canSeek && (
-              <select
-                className="exam-speed-select"
-                value={speed}
-                onChange={(e) => setSpeed(Number(e.target.value))}
-                aria-label="播放倍速"
-                title="切换播放倍速"
-              >
-                {speeds.map((s) => (
-                  <option key={s} value={s}>{s}x</option>
-                ))}
-              </select>
+              <label className="exam-speed-wrap" title="切换播放倍速">
+                <Gauge size={14} className="exam-speed-icon" aria-hidden="true" />
+                <select
+                  className="exam-speed-select"
+                  value={speed}
+                  onChange={(e) => setSpeed(Number(e.target.value))}
+                  aria-label="播放倍速"
+                >
+                  {speeds.map((s) => (
+                    <option key={s} value={s}>{s}x</option>
+                  ))}
+                </select>
+              </label>
             )}
 
             <div className="exam-volume-control">

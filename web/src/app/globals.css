@@ -1837,41 +1837,53 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 /* Listening Deck */
 .exam-listening-deck { display: flex; flex-direction: column; gap: 10px; }
 .exam-radio-card {
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-radius: 15px;
   background: linear-gradient(120deg, #eff8fe, #fff8ef);
   border: 1px solid #d7e7f2;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 .exam-radio-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.exam-radio-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 850; color: #1a6d98; }
+.exam-radio-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 850; color: #1a6d98; }
 .exam-radio-badges { display: inline-flex; align-items: center; gap: 6px; }
 .exam-radio-mode-pill {
   font-size: 11px;
   font-weight: 700;
   color: #3f6d87;
   background: #e4f2fa;
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
 }
 .exam-radio-mode-pill.is-mock { background: #fdeee0; color: #9c5b2f; }
 .exam-cue-btn {
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
   font-weight: 800;
-  color: #1676a8;
-  background: #fff;
-  border: 1px solid #c6e0f0;
+  color: #fff;
+  background: #1c3f55;
+  border: 1px solid #163245;
   border-radius: 999px;
-  padding: 2px 9px;
+  padding: 4px 11px;
+  box-shadow: 0 2px 6px #1c3f5528;
+  transition: background-color 0.15s, transform 0.12s;
 }
-.exam-cue-btn:hover { background: #e8f5fc; }
-.exam-radio-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.exam-transport-group { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.exam-cue-btn:hover { background: #143042; }
+.exam-radio-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: auto 0;
+  padding: 4px 0;
+}
+.exam-transport-group { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .exam-play-btn {
-  width: 34px;
-  height: 34px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: 0;
   background: linear-gradient(135deg, #24a4d8, #1686bf);
@@ -1879,12 +1891,12 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
   display: grid;
   place-items: center;
   flex: none;
-  box-shadow: 0 3px 8px #178bc433;
+  box-shadow: 0 4px 10px #178bc438;
 }
 .exam-skip-icon-btn {
   position: relative;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   border: 0;
   background: transparent;
@@ -1897,7 +1909,7 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 .exam-skip-icon-btn:hover { background: #e3f2fa; color: #1676a8; }
 .exam-skip-icon-btn span {
   position: absolute;
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 900;
   line-height: 1;
   top: 53%;
@@ -1907,24 +1919,24 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 }
 .exam-wave-scrubber {
   flex: 1;
-  min-width: 110px;
+  min-width: 120px;
   padding: 4px 2px;
   border-radius: 8px;
   outline: none;
 }
 .exam-wave-scrubber.is-seekable { cursor: pointer; }
 .exam-wave-scrubber:focus-visible { box-shadow: 0 0 0 2px #1a8dc566; }
-.exam-waveform { display: flex; align-items: center; gap: 2px; height: 28px; }
+.exam-waveform { display: flex; align-items: center; gap: 2.5px; height: 36px; }
 .exam-waveform span {
   flex: 1;
-  min-height: 3px;
+  min-height: 4px;
   background: #c7dfee;
   border-radius: 99px;
   transition: background-color 0.12s ease, height 0.2s ease;
 }
 .exam-waveform span.is-played { background: #1c92ca; }
 .exam-radio-time {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   color: #3a5d73;
   font-variant-numeric: tabular-nums;
@@ -1933,31 +1945,44 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 }
 .exam-radio-time small { font-weight: 600; color: #7b96a8; }
 .exam-radio-utilities { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.exam-speed-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px 5px 9px;
+  border-radius: 999px;
+  border: 1px solid #d2e4f0;
+  background: #fff;
+  color: #365f77;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.exam-speed-wrap:hover { border-color: #9dc8e2; color: #1676a8; box-shadow: 0 2px 6px #1c92ca18; }
+.exam-speed-icon { color: #1c92ca; flex: none; }
 .exam-speed-select {
   appearance: none;
-  padding: 4px 20px 4px 8px;
-  border-radius: 8px;
-  border: 1px solid #d2e4f0;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23426880' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 6px center;
-  color: #365f77;
-  font-size: 11.5px;
+  border: 0;
+  padding: 0 14px 0 0;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23426880' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0 center;
+  color: inherit;
+  font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+  outline: none;
 }
-.exam-speed-select:hover { border-color: #9dc8e2; color: #1676a8; }
 .exam-volume-control {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 6px 2px 3px;
+  gap: 5px;
+  padding: 4px 10px 4px 5px;
   border-radius: 999px;
-  background: #ffffffb8;
-  border: 1px solid #dcebf4;
+  background: #ffffffd6;
+  border: 1px solid #d7e8f3;
 }
 .exam-vol-btn {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: 0;
   background: transparent;
@@ -1968,7 +1993,7 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 }
 .exam-vol-btn:hover { background: #e3f2fa; color: #1676a8; }
 .exam-vol-slider {
-  width: 58px;
+  width: 64px;
   height: 4px;
   accent-color: #1c92ca;
   cursor: pointer;
