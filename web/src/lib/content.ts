@@ -33,8 +33,8 @@ export const loadContent = cache(() => {
     const folder = level.toLowerCase();
     const quizFiles = filesAt(path.join(contentRoot, "quiz", folder), ".json");
     for (const filename of quizFiles) {
-      const raw = readFileSync(path.join(contentRoot, "quiz", folder, filename), "utf8");
-      const result = quizSchema.safeParse(JSON.parse(raw.replace(/^\uFEFF/, "")));
+      const raw = readFileSync(path.join(contentRoot, "quiz", folder, filename), "utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+      const result = quizSchema.safeParse(JSON.parse(raw));
       if (!result.success) throw new Error(`Invalid quiz ${folder}/${filename}: ${result.error.message}`);
       if (result.data.level !== level) throw new Error(`Quiz level mismatch: ${filename}`);
       quizzes.push({
