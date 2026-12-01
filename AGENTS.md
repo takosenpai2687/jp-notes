@@ -16,6 +16,7 @@ Project guide for AI coding agents working in `tako-jp` (`jp-notes`).
 
 ## Verification Commands (`web/`)
 
+- Always use **LF (`\n`)** line endings for all text/source/JSON/Markdown files (enforced by `.gitattributes` and `.editorconfig`).
 - Type check: `npm run typecheck`
 - Unit tests: `npm test`
 - Build: `npm run build`
