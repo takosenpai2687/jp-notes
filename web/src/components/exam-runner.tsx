@@ -82,14 +82,29 @@ interface ExamMeta {
 const paperCache = new Map<string, ExamPaper>();
 const paperInFlight = new Map<string, Promise<ExamPaper>>();
 
-async function fetchPaperFromUrl(url: string, sameOrigin: boolean): Promise<ExamPaper> {
-  const res = await fetch(url, sameOrigin ? { cache: "force-cache", credentials: "same-origin" } : { cache: "force-cache" });
+async function fetchPaperFromUrl(url: string, sameOrigin: boolean, cacheMode: RequestCache = "force-cache"): Promise<ExamPaper> {
+  const res = await fetch(url, sameOrigin ? { cache: cacheMode, credentials: "same-origin" } : { cache: cacheMode });
   if (!res.ok) throw new Error(`试卷加载失败（HTTP ${res.status}）`);
   const data = (await res.json()) as { exam?: ExamPaper };
   if (!data?.exam || !Array.isArray(data.exam.sections)) {
     throw new Error("试卷数据格式异常");
   }
   return data.exam;
+}
+
+async function fetchVerifiedPaper(meta: ExamMeta, cdnUrl: string | undefined, fallbackUrl: string): Promise<ExamPaper> {
+  if (cdnUrl) {
+    try {
+      const first = await fetchPaperFromUrl(cdnUrl, false, "force-cache");
+      if (first.version === meta.version) return first;
+      // Stale cached CDN copy (e.g. old CRLF hash cached before normalization) — bust browser cache once.
+      const refreshed = await fetchPaperFromUrl(cdnUrl, false, "reload");
+      if (refreshed.version === meta.version) return refreshed;
+    } catch {
+      // Fall through to same-origin API fallback.
+    }
+  }
+  return fetchPaperFromUrl(fallbackUrl, true, "no-cache");
 }
 
 function loadExamPaperClient(meta: ExamMeta, cnCdnBaseUrl?: string): Promise<ExamPaper> {
@@ -100,10 +115,7 @@ function loadExamPaperClient(meta: ExamMeta, cnCdnBaseUrl?: string): Promise<Exa
   if (existing) return existing;
   const fallbackUrl = resolveExamPaperUrl(meta.id, meta.version);
   const cdnUrl = cnCdnBaseUrl ? resolveExamPaperUrl(meta.id, meta.version, cnCdnBaseUrl) : undefined;
-  const req = (cdnUrl
-    ? fetchPaperFromUrl(cdnUrl, false).catch(() => fetchPaperFromUrl(fallbackUrl, true))
-    : fetchPaperFromUrl(fallbackUrl, true)
-  )
+  const req = fetchVerifiedPaper(meta, cdnUrl, fallbackUrl)
     .then((loaded) => {
       paperCache.set(cacheKey, loaded);
       return loaded;
