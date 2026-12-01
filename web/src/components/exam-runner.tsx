@@ -273,6 +273,9 @@ function ExamSession({
   const reducedMotion = useReducedMotion();
   const hydrated = useHydrated();
   const storageKey = examDraftStorageKey(scope, paper.id);
+  useEffect(() => {
+    document.title = `${paper.title} · tako-jp`;
+  }, [paper.title]);
 
   const [boot] = useState(() =>
     loadOrCreateDraft(paper, storageKey, initialMode, initialSections, initialTimed, forceFresh, historicalAttempt),
@@ -728,7 +731,7 @@ function ExamSession({
 
   return (
     <div className="exam-runner-page">
-      <title>{`${paper.title} · ${activeSection.titleZh} · tako-jp`}</title>
+      <title>{`${paper.title} · tako-jp`}</title>
 
       {/* Top Exam Header Bar */}
       <header className="exam-topbar">

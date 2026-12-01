@@ -7,6 +7,13 @@ import type { ExamMode } from "@/lib/exam-models";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const paper = getExamPaper(id);
+  if (!paper) return { title: "真题远征" };
+  return { title: paper.title };
+}
+
 export default async function Page({
   params,
   searchParams,
