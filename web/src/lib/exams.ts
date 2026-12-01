@@ -24,7 +24,8 @@ export const loadExams = cache((): ExamPaper[] => {
       const filePath = path.join(levelDir, year, "exam.json");
       if (!existsSync(filePath)) continue;
       const raw = readFileSync(filePath, "utf8").replace(/^\uFEFF/, "");
-      const parsed = examPaperSourceSchema.safeParse(JSON.parse(raw));
+      const normalizedRaw = raw.replace(/\r\n/g, "\n");
+      const parsed = examPaperSourceSchema.safeParse(JSON.parse(normalizedRaw));
       if (!parsed.success) {
         throw new Error(`Invalid exam ${level}/${year}/exam.json: ${parsed.error.message}`);
       }
@@ -39,7 +40,7 @@ export const loadExams = cache((): ExamPaper[] => {
       }
       papers.push({
         ...parsed.data,
-        version: createHash("sha256").update(raw).digest("hex").slice(0, 20),
+        version: createHash("sha256").update(normalizedRaw).digest("hex").slice(0, 20),
         questionCount: flat.length,
         totalMinutes: parsed.data.sections.reduce((sum, s) => sum + s.durationMinutes, 0),
       });
