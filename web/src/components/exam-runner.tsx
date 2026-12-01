@@ -255,13 +255,14 @@ function ExamSession({
 }) {
   const router = useRouter();
   const { recordExamAttempt, user, notify, cnCdnBaseUrl } = useApp();
+  const assetFolder = paper.session ?? paper.year;
   const assetSrc = useCallback(
-    (filename: string) => resolveExamAssetUrl(paper.level, paper.year, filename, cnCdnBaseUrl),
-    [paper.level, paper.year, cnCdnBaseUrl],
+    (filename: string) => resolveExamAssetUrl(paper.level, assetFolder, filename, cnCdnBaseUrl),
+    [paper.level, assetFolder, cnCdnBaseUrl],
   );
   const assetFallbackSrc = useCallback(
-    (filename: string) => resolveExamAssetUrl(paper.level, paper.year, filename),
-    [paper.level, paper.year],
+    (filename: string) => resolveExamAssetUrl(paper.level, assetFolder, filename),
+    [paper.level, assetFolder],
   );
   const handleAssetError = useCallback((filename: string) => (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
@@ -710,7 +711,7 @@ function ExamSession({
 
   const hasPassage = !!current?.unit.passage;
   const selectedAns = current ? (draft.answers[current.question.key] ?? null) : null;
-  const revealFeedback = reviewing || (draft.mode === "practice" && practiceInstantCheck && selectedAns !== null);
+  const revealFeedback = reviewing || (practiceInstantCheck && selectedAns !== null);
 
   // Filled cloze slots for current passage
   const clozeFilledSlots: Record<string, string | null> = {};
@@ -777,7 +778,7 @@ function ExamSession({
             <Languages size={14} /> 振假名 {showRuby ? "开" : "关"}
           </button>
 
-          {draft.mode === "practice" && !reviewing && (
+          {!reviewing && (
             <button
               type="button"
               className={`exam-tool-pill${practiceInstantCheck ? " is-on" : ""}`}

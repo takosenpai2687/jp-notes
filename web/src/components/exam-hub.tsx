@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight, Award, BookOpen, Check, Clock3, Compass, Headphones,
   Layers, Play, RotateCcw, Sparkles, Ticket, Trophy,
@@ -23,6 +23,7 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
   const router = useRouter();
   const { user, progress, loading, setPreferredLevel } = useApp();
   const hydrated = useHydrated();
+  const reducedMotion = useReducedMotion();
   const scope = user?.id ?? "guest";
   const levelExams = exams.filter((exam) => exam.level === level);
   const [modes, setModes] = useState<Record<string, ExamMode>>({});
@@ -149,14 +150,14 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
                     <div className="exam-ticket-head">
                       <div>
                         <span className="exam-ticket-tag">
-                          <Sparkles size={13} /> {exam.level} · {exam.year} 官方样题
+                          <Sparkles size={12} /> {exam.level} · {exam.id.replace(/^[a-z]\d-/, "")}
                         </span>
                         <h2>{exam.title}</h2>
                         <p className="exam-ticket-sub" lang="ja">{exam.subtitle}</p>
                       </div>
                       <div className={`exam-ticket-seal ${stats.bestPassed ? "passed" : stats.count > 0 ? "tried" : ""}`}>
                         <span>{stampLabel}</span>
-                        <small>{stats.bestEstimatedTotal !== undefined ? `${stats.bestEstimatedTotal}/180` : `${exam.questionCount} 题`}</small>
+                        <small>{stats.bestEstimatedTotal !== undefined ? `${stats.bestEstimatedTotal}/180` : `${exam.questionCount}题`}</small>
                       </div>
                     </div>
 
@@ -164,13 +165,11 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
                       {exam.sections.map((section, sIdx) => (
                         <div key={section.id} className="exam-section-chip">
                           <span className="exam-section-step">{sIdx + 1}</span>
-                          <div>
-                            <strong>{section.titleZh}</strong>
-                            <small>
-                              {section.isListening ? <Headphones size={12} /> : <BookOpen size={12} />}
-                              {" "}{section.durationMinutes} 分钟 · {section.questionCount} 题
-                            </small>
-                          </div>
+                          <strong>{section.titleZh}</strong>
+                          <small>
+                            {section.isListening ? <Headphones size={12} /> : <BookOpen size={12} />}
+                            {section.durationMinutes}分·{section.questionCount}题
+                          </small>
                         </div>
                       ))}
                     </div>
@@ -179,108 +178,122 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
                       <div className="exam-draft-banner">
                         <div>
                           <strong>
-                            <Play size={14} /> 上次远征还未交卷（{draft.mode === "mock" ? "全真远征" : "分部训练"} · {draft.timed ? "官方限时" : "不限时"}）
+                            <Play size={14} /> 未交卷进度（{draft.mode === "mock" ? "全真" : "分部"} · {draft.timed ? "限时" : "自由"}）
                           </strong>
                           <span>
-                            已涂卡 {draft.answered} 题
-                            {draft.timed
+                            已答 {draft.answered} 题 · {draft.timed
                               ? draft.remainingSeconds > 0
-                                ? ` · 当前段剩余 ${formatDuration(draft.remainingSeconds)}`
-                                : ` · 当前段已超时（已用 ${formatDuration(draft.elapsedSeconds)}）`
-                              : ` · 当前段已用 ${formatDuration(draft.elapsedSeconds)}`}
-                            {" · "}保存于 {formatDate(new Date(draft.savedAt).toISOString())}
+                                ? `余 ${formatDuration(draft.remainingSeconds)}`
+                                : `超时（已用 ${formatDuration(draft.elapsedSeconds)}）`
+                              : `已用 ${formatDuration(draft.elapsedSeconds)}`}
+                            {" · "}{formatDate(new Date(draft.savedAt).toISOString())}
                           </span>
                         </div>
                         <div className="exam-draft-actions">
                           <Link href={`/exams/${exam.id}`} prefetch={false} className="button primary exam-btn-warm">
-                            继续上次远征 <ArrowRight size={16} />
+                            继续远征 <ArrowRight size={15} />
                           </Link>
-                          <button type="button" className="button secondary" onClick={() => discardDraft(exam.id)}>
-                            <RotateCcw size={14} /> 放弃草稿
+                          <button type="button" className="button secondary" onClick={() => discardDraft(exam.id)} title="放弃草稿">
+                            <RotateCcw size={14} /> 放弃
                           </button>
                         </div>
                       </div>
                     )}
 
                     <div className="exam-mode-panel">
-                      <div className="exam-mode-toggle" role="radiogroup" aria-label="选择考试模式">
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={mode === "mock"}
-                          className={mode === "mock" ? "selected" : ""}
-                          onClick={() => setModes((prev) => ({ ...prev, [exam.id]: "mock" }))}
-                        >
-                          <Compass size={16} />
-                          <div>
-                            <strong>全真远征</strong>
-                            <small>全 {exam.sections.length} 段连考 · 估算 180 分 · 交卷揭晓</small>
-                          </div>
-                        </button>
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={mode === "practice"}
-                          className={mode === "practice" ? "selected" : ""}
-                          onClick={() => setModes((prev) => ({ ...prev, [exam.id]: "practice" }))}
-                        >
-                          <Layers size={16} />
-                          <div>
-                            <strong>分部训练</strong>
-                            <small>任选科目 · 音频可变速精听与查看原稿</small>
-                          </div>
-                        </button>
-                      </div>
+                      <div className="exam-controls-inline">
+                        <div className="exam-segmented" role="radiogroup" aria-label="考试模式">
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={mode === "mock"}
+                            className={mode === "mock" ? "selected" : ""}
+                            onClick={() => setModes((prev) => ({ ...prev, [exam.id]: "mock" }))}
+                            title={`全 ${exam.sections.length} 段连考 · 180分估算 · 支持即选即查`}
+                          >
+                            {mode === "mock" && (
+                              <motion.span
+                                layoutId={`exam-mode-pill-${exam.id}`}
+                                className="exam-seg-pill"
+                                transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 36 }}
+                              />
+                            )}
+                            <span className="exam-seg-label"><Compass size={14} /> 全真连考</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={mode === "practice"}
+                            className={mode === "practice" ? "selected" : ""}
+                            onClick={() => setModes((prev) => ({ ...prev, [exam.id]: "practice" }))}
+                            title="任选科目 · 音频支持变速精听与查看原稿"
+                          >
+                            {mode === "practice" && (
+                              <motion.span
+                                layoutId={`exam-mode-pill-${exam.id}`}
+                                className="exam-seg-pill"
+                                transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 36 }}
+                              />
+                            )}
+                            <span className="exam-seg-label"><Layers size={14} /> 分部训练</span>
+                          </button>
+                        </div>
 
-                      <div className="exam-timing-bar" role="radiogroup" aria-label="选择计时方式">
-                        <span className="exam-timing-label"><Clock3 size={14} /> 计时方式</span>
-                        <div className="exam-timing-pills">
+                        <div className="exam-segmented" role="radiogroup" aria-label="计时方式">
                           <button
                             type="button"
                             role="radio"
                             aria-checked={!timed}
-                            className={`exam-section-pill${!timed ? " selected" : ""}`}
+                            className={!timed ? "selected" : ""}
                             onClick={() => setTimedByExam((prev) => ({ ...prev, [exam.id]: false }))}
+                            title="自由节奏作答，实时对比参考时长"
                           >
-                            {!timed && <Check size={13} />} 不限时（默认）
+                            {!timed && (
+                              <motion.span
+                                layoutId={`exam-time-pill-${exam.id}`}
+                                className="exam-seg-pill"
+                                transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 36 }}
+                              />
+                            )}
+                            <span className="exam-seg-label">{!timed && <Check size={13} />} 不限时</span>
                           </button>
                           <button
                             type="button"
                             role="radio"
                             aria-checked={timed}
-                            className={`exam-section-pill${timed ? " selected" : ""}`}
+                            className={timed ? "selected" : ""}
                             onClick={() => setTimedByExam((prev) => ({ ...prev, [exam.id]: true }))}
+                            title={`按 ${exam.year} 考规分段倒计时，超时仅提醒不强制交卷`}
                           >
-                            {timed && <Check size={13} />} 官方限时（{exam.year} 考规 · {exam.totalMinutes}分）
+                            {timed && (
+                              <motion.span
+                                layoutId={`exam-time-pill-${exam.id}`}
+                                className="exam-seg-pill"
+                                transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 36 }}
+                              />
+                            )}
+                            <span className="exam-seg-label"><Clock3 size={13} /> 限时 {exam.totalMinutes}分</span>
                           </button>
                         </div>
-                        <small className="exam-timing-note">
-                          {timed
-                            ? `按 ${exam.year} 年 ${exam.level} 官方考规分段倒计时；到时仅温柔提醒超时，绝不强制退出或交卷，可放心作答。`
-                            : "自由节奏作答，考场顶栏实时对比「实际用时 / 官方规定时长」，交卷后可查看各段耗时分析。"}
-                        </small>
                       </div>
 
                       {mode === "practice" && (
                         <div className="exam-practice-picker">
-                          <span>选择本次要练的科目段：</span>
-                          <div>
-                            {exam.sections.map((section) => {
-                              const active = chosen.includes(section.id);
-                              return (
-                                <button
-                                  key={section.id}
-                                  type="button"
-                                  onClick={() => toggleSection(exam, section.id)}
-                                  className={`exam-section-pill${active ? " selected" : ""}`}
-                                  aria-pressed={active}
-                                >
-                                  {active && <Check size={13} />}
-                                  {section.titleZh}（{section.questionCount}题）
-                                </button>
-                              );
-                            })}
-                          </div>
+                          {exam.sections.map((section) => {
+                            const active = chosen.includes(section.id);
+                            return (
+                              <button
+                                key={section.id}
+                                type="button"
+                                onClick={() => toggleSection(exam, section.id)}
+                                className={`exam-section-pill${active ? " selected" : ""}`}
+                                aria-pressed={active}
+                              >
+                                {active && <Check size={12} />}
+                                {section.titleZh} · {section.questionCount}题
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
@@ -288,31 +301,29 @@ export function ExamHub({ level, exams }: { level: Level; exams: ExamSummary[] }
 
                   <div className="exam-ticket-stub">
                     <div className="exam-stub-meta">
-                      <div>
-                        <span>总时长</span>
-                        <strong><Clock3 size={14} /> {exam.totalMinutes} 分</strong>
+                      <div className="exam-stub-kpis">
+                        <div title="官方总时长">
+                          <Clock3 size={13} />
+                          <strong>{exam.totalMinutes}分</strong>
+                        </div>
+                        <div title="总分及格线（满分180）">
+                          <Award size={13} />
+                          <strong>≥{exam.passTotal}/180</strong>
+                        </div>
+                        <div title="历史最佳正确率">
+                          <Trophy size={13} />
+                          <strong>{loading ? "…" : stats.best ? `${stats.best.percent}%` : "—"}</strong>
+                        </div>
                       </div>
-                      <div>
-                        <span>总分及格线</span>
-                        <strong><Award size={14} /> ≥ {exam.passTotal} / 180</strong>
-                      </div>
-                      <div className="exam-stub-passmins">
-                        <span>单科最低及格线（一票否决）</span>
+                      <div className="exam-stub-passmins" title="各科目段单科最低及格线（一票否决）">
                         <ul>
                           {exam.scoringBuckets.map((b) => (
                             <li key={b.id}>
                               <span>{b.labelZh}</span>
-                              <b>≥ {b.passMin} / {b.max}</b>
+                              <b>≥{b.passMin}/{b.max}</b>
                             </li>
                           ))}
                         </ul>
-                      </div>
-                      <div>
-                        <span>历史最佳</span>
-                        <strong>
-                          <Trophy size={14} />{" "}
-                          {loading ? "…" : stats.best ? `${stats.best.percent}%` : "尚未挑战"}
-                        </strong>
                       </div>
                     </div>
                     <motion.button

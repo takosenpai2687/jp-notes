@@ -17,21 +17,23 @@ import {
 } from "../src/lib/exam-models.ts";
 import { createFreshExamDraft, parseExamDraft } from "../src/lib/exam-draft.ts";
 
-test("all 10 official JLPT exams (N5-N1, 2012 & 2018) load with all illustrations and audio metadata", () => {
+test("all official JLPT exams (N5-N1) load with all illustrations and audio metadata", () => {
   const papers = loadExams();
-  const expected: Record<string, { questions: number; minutes: number; sections: number; level: "N5" | "N4" | "N3" | "N2" | "N1" }> = {
-    "n5-2018": { questions: 91, minutes: 105, sections: 3, level: "N5" },
-    "n5-2012": { questions: 89, minutes: 105, sections: 3, level: "N5" },
-    "n4-2018": { questions: 98, minutes: 125, sections: 3, level: "N4" },
-    "n4-2012": { questions: 97, minutes: 125, sections: 3, level: "N4" },
-    "n3-2018": { questions: 102, minutes: 140, sections: 3, level: "N3" },
-    "n3-2012": { questions: 99, minutes: 140, sections: 3, level: "N3" },
-    "n2-2018": { questions: 107, minutes: 155, sections: 2, level: "N2" },
-    "n2-2012": { questions: 106, minutes: 155, sections: 2, level: "N2" },
-    "n1-2018": { questions: 107, minutes: 170, sections: 2, level: "N1" },
-    "n1-2012": { questions: 105, minutes: 170, sections: 2, level: "N1" },
+  const expected: Record<string, { questions: number; minutes: number; sections: number; level: "N5" | "N4" | "N3" | "N2" | "N1"; folder: string }> = {
+    "n5-2018": { questions: 91, minutes: 105, sections: 3, level: "N5", folder: "2018" },
+    "n5-2012": { questions: 89, minutes: 105, sections: 3, level: "N5", folder: "2012" },
+    "n4-2024-07": { questions: 85, minutes: 115, sections: 3, level: "N4", folder: "2024-07" },
+    "n4-2021-07": { questions: 85, minutes: 115, sections: 3, level: "N4", folder: "2021-07" },
+    "n4-2018": { questions: 98, minutes: 125, sections: 3, level: "N4", folder: "2018" },
+    "n4-2012": { questions: 97, minutes: 125, sections: 3, level: "N4", folder: "2012" },
+    "n3-2018": { questions: 102, minutes: 140, sections: 3, level: "N3", folder: "2018" },
+    "n3-2012": { questions: 99, minutes: 140, sections: 3, level: "N3", folder: "2012" },
+    "n2-2018": { questions: 107, minutes: 155, sections: 2, level: "N2", folder: "2018" },
+    "n2-2012": { questions: 106, minutes: 155, sections: 2, level: "N2", folder: "2012" },
+    "n1-2018": { questions: 107, minutes: 170, sections: 2, level: "N1", folder: "2018" },
+    "n1-2012": { questions: 105, minutes: 170, sections: 2, level: "N1", folder: "2012" },
   };
-  assert.equal(papers.length, 10, "All 10 official JLPT papers must load");
+  assert.equal(papers.length, Object.keys(expected).length, "All official JLPT papers must load");
 
   const repoRoot = path.resolve(process.cwd(), "..");
   for (const [id, spec] of Object.entries(expected)) {
@@ -44,7 +46,7 @@ test("all 10 official JLPT exams (N5-N1, 2012 & 2018) load with all illustration
 
     const localAudioRoot = path.join(process.cwd(), "public", "exams", "audio");
     const hasLocalAudio = existsSync(localAudioRoot);
-    const assetsDir = path.join(repoRoot, "exams", "jlpt", paper.level.toLowerCase(), String(paper.year), "assets");
+    const assetsDir = path.join(repoRoot, "exams", "jlpt", paper.level.toLowerCase(), spec.folder, "assets");
     for (const sec of paper.sections) {
       for (const group of sec.groups) {
         if (group.audioFile) {
@@ -73,9 +75,12 @@ test("all 10 official JLPT exams (N5-N1, 2012 & 2018) load with all illustration
 
   for (const lvl of ["N5", "N4", "N3", "N2", "N1"] as const) {
     const summaries = getExamSummaries(lvl);
-    assert.equal(summaries.length, 2, `${lvl} should have 2 official papers (2018 & 2012)`);
-    assert.equal(summaries[0].year, 2018, `${lvl} should sort 2018 before 2012`);
-    assert.equal(summaries[1].year, 2012);
+    const expectedYears = lvl === "N4" ? [2024, 2021, 2018, 2012] : [2018, 2012];
+    assert.deepEqual(
+      summaries.map((s) => s.year),
+      expectedYears,
+      `${lvl} papers should sort newest first`,
+    );
   }
 });
 

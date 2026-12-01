@@ -1,17 +1,61 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  BookOpen, FileText, Gauge, Headphones, Pause, Play, RotateCcw, Volume2,
+  BookOpen, FileText, Pause, Play, RotateCcw, RotateCw, Volume1, Volume2, VolumeX,
 } from "lucide-react";
 import { resolveExamAudioUrl } from "@/lib/exam-models";
 import type { ExamGroup, ExamMode, ExamQuestion } from "@/lib/exam-models";
 import { formatDuration } from "@/lib/models";
-import { CloudFriend } from "./ui";
 import { ExamText } from "./exam-text";
 
-const speeds = [0.8, 1.0, 1.25] as const;
+const speeds = [0.75, 0.85, 1.0, 1.15, 1.25, 1.5] as const;
+const WAVE_BARS = 56;
+const waveformCache = new Map<string, number[]>();
+const fallbackPeaks = Array.from({ length: WAVE_BARS }, () => 0.16);
+
+async function decodeWaveformPeaks(url: string, signal: AbortSignal): Promise<number[]> {
+  const cached = waveformCache.get(url);
+  if (cached) return cached;
+  const response = await fetch(url, { signal, cache: "force-cache" });
+  if (!response.ok) throw new Error("waveform fetch failed");
+  const arrayBuffer = await response.arrayBuffer();
+  signal.throwIfAborted();
+  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  const ctx = new AudioCtx();
+  try {
+    const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+    const channel = audioBuffer.getChannelData(0);
+    const blockSize = Math.max(1, Math.floor(channel.length / WAVE_BARS));
+    const raw: number[] = [];
+    let maxRms = 0;
+    for (let i = 0; i < WAVE_BARS; i++) {
+      const start = i * blockSize;
+      const end = Math.min(channel.length, start + blockSize);
+      const step = Math.max(1, Math.floor((end - start) / 600));
+      let sumSq = 0;
+      let count = 0;
+      for (let j = start; j < end; j += step) {
+        const sample = channel[j];
+        sumSq += sample * sample;
+        count += 1;
+      }
+      const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+      raw.push(rms);
+      if (rms > maxRms) maxRms = rms;
+    }
+    const normalized = raw.map((v) => {
+      const norm = maxRms > 0 ? v / maxRms : 0;
+      return Number(Math.max(0.08, Math.min(1, Math.pow(norm, 0.72))).toFixed(3));
+    });
+    waveformCache.set(url, normalized);
+    return normalized;
+  } finally {
+    void ctx.close().catch(() => {});
+  }
+}
 
 export function ExamListeningDeck({
   examId,
@@ -43,14 +87,21 @@ export function ExamListeningDeck({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(group.audioDurationSeconds ?? 0);
   const [speed, setSpeed] = useState<number>(1.0);
+  const [volume, setVolume] = useState<number>(1.0);
+  const [muted, setMuted] = useState(false);
   const [scriptOpen, setScriptOpen] = useState(false);
   const [audioError, setAudioError] = useState("");
   const [failedPrimarySrc, setFailedPrimarySrc] = useState<string | null>(null);
+  const [waveform, setWaveform] = useState<{ src: string; peaks: number[] } | null>(null);
   const canSeek = mode === "practice" || reviewing;
   const canRevealScript = mode === "practice" || reviewing;
   const primarySrc = group.audioFile ? resolveExamAudioUrl(examId, group.audioFile, audioBaseUrl) : "";
   const fallbackSrc = group.audioFile ? resolveExamAudioUrl(examId, group.audioFile, "/exams/audio") : "";
   const audioSrc = failedPrimarySrc === primarySrc && fallbackSrc ? fallbackSrc : primarySrc;
+  const peaks = waveform?.src === audioSrc ? waveform.peaks : (waveformCache.get(audioSrc) ?? fallbackPeaks);
+  const totalDuration = Math.max(1, duration);
+  const progressRatio = Math.max(0, Math.min(1, currentTime / totalDuration));
+  const effectiveVolume = muted ? 0 : volume;
 
   useEffect(() => {
     const el = audioRef.current;
@@ -58,12 +109,31 @@ export function ExamListeningDeck({
     el.playbackRate = canSeek ? speed : 1.0;
   }, [speed, canSeek]);
 
-  // Reset player UI when switching listening groups (different MP3 file)
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    el.volume = volume;
+    el.muted = muted;
+  }, [volume, muted]);
+
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
     el.pause();
     el.currentTime = 0;
+  }, [audioSrc]);
+
+  useEffect(() => {
+    if (!audioSrc || waveformCache.has(audioSrc)) return;
+    const controller = new AbortController();
+    void decodeWaveformPeaks(audioSrc, controller.signal)
+      .then((decoded) => {
+        if (!controller.signal.aborted) setWaveform({ src: audioSrc, peaks: decoded });
+      })
+      .catch(() => {
+        // Keep clean fallback bars if CORS or AudioContext decode is unavailable.
+      });
+    return () => controller.abort();
   }, [audioSrc]);
 
   function togglePlay() {
@@ -86,23 +156,41 @@ export function ExamListeningDeck({
     setCurrentTime(clamped);
   }
 
+  function handleWaveClick(e: MouseEvent<HTMLDivElement>) {
+    if (!canSeek) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    seek(ratio * totalDuration);
+  }
+
+  function handleWaveKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (!canSeek) return;
+    if (e.key === "ArrowLeft") { e.preventDefault(); seek(currentTime - 5); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); seek(currentTime + 5); }
+  }
+
   return (
     <div className="exam-listening-deck">
       <div className="exam-radio-card">
-        <div className="exam-radio-mascot">
-          <div className={`exam-cloud-headphones${playing ? " is-playing" : ""}`}>
-            <Headphones size={18} className="exam-headphone-icon" />
-            <CloudFriend />
-          </div>
-          <div>
-            <span className="exam-radio-tag">
-              <Volume2 size={13} /> {group.label} · {group.titleZh} 录音
+        <div className="exam-radio-head">
+          <span className="exam-radio-tag">
+            <Volume2 size={13} /> {group.label} · {group.titleZh}
+          </span>
+          <div className="exam-radio-badges">
+            {canSeek && question.cueStart !== undefined && (
+              <button
+                type="button"
+                className="exam-cue-btn"
+                onClick={() => seek(question.cueStart!)}
+                title={`跳到本题录音位置（${formatDuration(Math.floor(question.cueStart))}）`}
+              >
+                定位本题
+              </button>
+            )}
+            <span className={`exam-radio-mode-pill${canSeek ? "" : " is-mock"}`}>
+              {canSeek ? "可拖拽 · 变速" : `广播模式${audioPausedCount > 0 ? ` · 暂停${audioPausedCount}` : ""}`}
             </span>
-            <p className="exam-radio-hint">
-              {canSeek
-                ? "训练/复盘模式：支持拖动进度条、变速与展开听解原稿。"
-                : `全真广播模式：请跟随录音顺序作答（禁止拖回重听${audioPausedCount > 0 ? ` · 已暂停 ${audioPausedCount} 次` : ""}）。`}
-            </p>
           </div>
         </div>
 
@@ -129,62 +217,118 @@ export function ExamListeningDeck({
         />
 
         <div className="exam-radio-controls">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.94 }}
-            className="exam-play-btn"
-            onClick={togglePlay}
-            aria-label={playing ? "暂停听力录音" : "播放听力录音"}
-          >
-            {playing ? <Pause size={20} /> : <Play size={20} />}
-          </motion.button>
+          <div className="exam-transport-group">
+            {canSeek && (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                className="exam-skip-icon-btn"
+                onClick={() => seek(currentTime - 5)}
+                title="后退 5 秒"
+                aria-label="后退 5 秒"
+              >
+                <RotateCcw size={18} strokeWidth={1.9} />
+                <span>5</span>
+              </motion.button>
+            )}
 
-          {canSeek && (
-            <button
+            <motion.button
               type="button"
-              className="exam-skip-btn"
-              onClick={() => seek(currentTime - 5)}
-              title="回退 5 秒"
+              whileTap={{ scale: 0.92 }}
+              className="exam-play-btn"
+              onClick={togglePlay}
+              aria-label={playing ? "暂停听力录音" : "播放听力录音"}
             >
-              <RotateCcw size={14} /> -5s
-            </button>
-          )}
+              {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" style={{ marginLeft: 1.5 }} />}
+            </motion.button>
 
-          <div className="exam-radio-progress">
+            {canSeek && (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                className="exam-skip-icon-btn"
+                onClick={() => seek(currentTime + 5)}
+                title="前进 5 秒"
+                aria-label="前进 5 秒"
+              >
+                <RotateCw size={18} strokeWidth={1.9} />
+                <span>5</span>
+              </motion.button>
+            )}
+          </div>
+
+          <div
+            className={`exam-wave-scrubber${canSeek ? " is-seekable" : ""}`}
+            role="slider"
+            tabIndex={canSeek ? 0 : -1}
+            aria-label="听力音频进度"
+            aria-valuemin={0}
+            aria-valuemax={totalDuration}
+            aria-valuenow={Math.min(currentTime, totalDuration)}
+            onClick={handleWaveClick}
+            onKeyDown={handleWaveKeyDown}
+          >
             <div className="exam-waveform" aria-hidden="true">
-              {Array.from({ length: 18 }, (_, i) => (
-                <span
-                  key={i}
-                  className={playing ? "is-live" : ""}
-                  style={{ animationDelay: `${(i % 6) * 0.11}s`, height: `${30 + ((i * 29) % 60)}%` }}
-                />
-              ))}
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={Math.max(1, duration)}
-              value={Math.min(currentTime, Math.max(1, duration))}
-              disabled={!canSeek}
-              onChange={(e) => seek(Number(e.target.value))}
-              aria-label="听力音频进度"
-            />
-            <div className="exam-radio-time">
-              <span>{formatDuration(currentTime)}</span>
-              <span>{formatDuration(duration)}</span>
+              {peaks.map((amp, i) => {
+                const barRatio = (i + 0.5) / peaks.length;
+                const played = barRatio <= progressRatio;
+                return (
+                  <span
+                    key={i}
+                    className={played ? "is-played" : ""}
+                    style={{ height: `${Math.round(amp * 100)}%` }}
+                  />
+                );
+              })}
             </div>
           </div>
 
-          {canSeek && (
-            <button
-              type="button"
-              className="exam-speed-btn"
-              onClick={() => setSpeed((prev) => speeds[(speeds.indexOf(prev as 0.8 | 1.0 | 1.25) + 1) % speeds.length])}
-              title="切换播放倍速"
-            >
-              <Gauge size={14} /> {speed}x
-            </button>
-          )}
+          <span className="exam-radio-time">
+            {formatDuration(currentTime)}<small>/{formatDuration(duration)}</small>
+          </span>
+
+          <div className="exam-radio-utilities">
+            {canSeek && (
+              <select
+                className="exam-speed-select"
+                value={speed}
+                onChange={(e) => setSpeed(Number(e.target.value))}
+                aria-label="播放倍速"
+                title="切换播放倍速"
+              >
+                {speeds.map((s) => (
+                  <option key={s} value={s}>{s}x</option>
+                ))}
+              </select>
+            )}
+
+            <div className="exam-volume-control">
+              <button
+                type="button"
+                className="exam-vol-btn"
+                onClick={() => setMuted((m) => !m)}
+                aria-label={effectiveVolume === 0 ? "取消静音" : "静音"}
+                title={effectiveVolume === 0 ? "取消静音" : "静音"}
+              >
+                {effectiveVolume === 0 ? <VolumeX size={15} /> : effectiveVolume < 0.5 ? <Volume1 size={15} /> : <Volume2 size={15} />}
+              </button>
+              <input
+                type="range"
+                className="exam-vol-slider"
+                min={0}
+                max={1}
+                step={0.05}
+                value={effectiveVolume}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  setVolume(next);
+                  setMuted(next === 0);
+                }}
+                aria-label="音量"
+                title={`音量 ${Math.round(effectiveVolume * 100)}%`}
+              />
+            </div>
+          </div>
         </div>
 
         {audioError && <p className="inline-error">{audioError}</p>}

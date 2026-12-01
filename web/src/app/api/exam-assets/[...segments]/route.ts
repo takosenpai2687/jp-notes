@@ -15,7 +15,7 @@ export async function GET(_request: Request, context: { params: Promise<{ segmen
     const { segments } = await context.params;
     if (segments.length !== 3) throw new HttpError(404, "真题插图路径不正确。");
     const [level, year, filename] = segments;
-    if (!/^n[1-5]$/.test(level) || !/^\d{4}$/.test(year)) {
+    if (!/^n[1-5]$/.test(level) || !/^\d{4}(?:-\d{2})?$/.test(year)) {
       throw new HttpError(404, "真题插图路径不正确。");
     }
     const target = path.resolve(examsRoot, level, year, "assets", filename);

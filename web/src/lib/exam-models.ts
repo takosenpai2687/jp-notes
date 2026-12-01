@@ -153,6 +153,7 @@ export const examPaperSourceSchema = z.object({
   id: z.string().min(1).max(60),
   level: z.enum(examLevels),
   year: z.number().int().min(2010).max(2030),
+  session: z.string().regex(/^\d{4}(?:-\d{2})?$/).optional(),
   title: z.string().min(1),
   subtitle: z.string().min(1),
   status: z.enum(["verified", "draft"]).default("verified"),
@@ -549,7 +550,7 @@ export function resolveExamAudioUrl(
 
 export function resolveExamAssetUrl(
   level: ExamLevel,
-  year: number,
+  year: number | string,
   filename: string,
   cnCdnBaseUrl?: string,
 ): string {

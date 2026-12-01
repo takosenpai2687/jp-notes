@@ -17,9 +17,9 @@ export const loadExams = cache((): ExamPaper[] => {
     const levelDir = path.join(examsRoot, level.toLowerCase());
     if (!existsSync(levelDir)) continue;
     const years = readdirSync(levelDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() && /^\d{4}$/.test(entry.name))
+      .filter((entry) => entry.isDirectory() && /^\d{4}(?:-\d{2})?$/.test(entry.name))
       .map((entry) => entry.name)
-      .sort((a, b) => Number(b) - Number(a));
+      .sort((a, b) => b.localeCompare(a));
     for (const year of years) {
       const filePath = path.join(levelDir, year, "exam.json");
       if (!existsSync(filePath)) continue;
