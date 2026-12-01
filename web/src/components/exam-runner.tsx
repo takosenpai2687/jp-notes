@@ -983,15 +983,11 @@ function ExamSession({
                 examId={paper.id}
                 group={current.group}
                 question={current.question}
-                mode={draft.mode}
-                reviewing={reviewing}
                 showRuby={showRuby}
                 memo={draft.memos[current.question.key] ?? ""}
                 onMemoChange={(val) =>
                   updateDraft((prev) => ({ ...prev, memos: { ...prev.memos, [current.question.key]: val } }))
                 }
-                onMockPause={() => updateDraft((prev) => ({ ...prev, audioPausedCount: prev.audioPausedCount + 1 }))}
-                audioPausedCount={draft.audioPausedCount}
                 audioBaseUrl={audioBaseUrl}
               />
             )}

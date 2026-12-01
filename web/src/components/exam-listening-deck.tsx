@@ -7,7 +7,7 @@ import {
   BookOpen, FileText, Gauge, LocateFixed, Pause, Play, RotateCcw, RotateCw, Volume1, Volume2, VolumeX,
 } from "lucide-react";
 import { resolveExamAudioUrl } from "@/lib/exam-models";
-import type { ExamGroup, ExamMode, ExamQuestion } from "@/lib/exam-models";
+import type { ExamGroup, ExamQuestion } from "@/lib/exam-models";
 import { formatDuration } from "@/lib/models";
 import { ExamText } from "./exam-text";
 
@@ -61,25 +61,17 @@ export function ExamListeningDeck({
   examId,
   group,
   question,
-  mode,
-  reviewing,
   showRuby,
   memo,
   onMemoChange,
-  onMockPause,
-  audioPausedCount,
   audioBaseUrl,
 }: {
   examId: string;
   group: ExamGroup;
   question: ExamQuestion;
-  mode: ExamMode;
-  reviewing: boolean;
   showRuby: boolean;
   memo: string;
   onMemoChange: (value: string) => void;
-  onMockPause: () => void;
-  audioPausedCount: number;
   audioBaseUrl?: string;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -93,8 +85,6 @@ export function ExamListeningDeck({
   const [audioError, setAudioError] = useState("");
   const [failedPrimarySrc, setFailedPrimarySrc] = useState<string | null>(null);
   const [waveform, setWaveform] = useState<{ src: string; peaks: number[] } | null>(null);
-  const canSeek = mode === "practice" || reviewing;
-  const canRevealScript = mode === "practice" || reviewing;
   const primarySrc = group.audioFile ? resolveExamAudioUrl(examId, group.audioFile, audioBaseUrl) : "";
   const fallbackSrc = group.audioFile ? resolveExamAudioUrl(examId, group.audioFile, "/exams/audio") : "";
   const audioSrc = failedPrimarySrc === primarySrc && fallbackSrc ? fallbackSrc : primarySrc;
@@ -106,8 +96,8 @@ export function ExamListeningDeck({
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
-    el.playbackRate = canSeek ? speed : 1.0;
-  }, [speed, canSeek]);
+    el.playbackRate = speed;
+  }, [speed]);
 
   useEffect(() => {
     const el = audioRef.current;
@@ -144,20 +134,18 @@ export function ExamListeningDeck({
       void el.play().catch(() => setAudioError("音频未能自动播放，请再次点击播放或检查网络连接。"));
     } else {
       el.pause();
-      if (!canSeek) onMockPause();
     }
   }
 
   function seek(seconds: number) {
     const el = audioRef.current;
-    if (!el || !canSeek) return;
+    if (!el) return;
     const clamped = Math.max(0, Math.min(duration || el.duration || 0, seconds));
     el.currentTime = clamped;
     setCurrentTime(clamped);
   }
 
   function handleWaveClick(e: MouseEvent<HTMLDivElement>) {
-    if (!canSeek) return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.width <= 0) return;
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
@@ -165,7 +153,6 @@ export function ExamListeningDeck({
   }
 
   function handleWaveKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (!canSeek) return;
     if (e.key === "ArrowLeft") { e.preventDefault(); seek(currentTime - 5); }
     else if (e.key === "ArrowRight") { e.preventDefault(); seek(currentTime + 5); }
   }
@@ -178,7 +165,7 @@ export function ExamListeningDeck({
             <Volume2 size={13} /> {group.label} · {group.titleZh}
           </span>
           <div className="exam-radio-badges">
-            {canSeek && question.cueStart !== undefined && (
+            {question.cueStart !== undefined && (
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.94 }}
@@ -188,11 +175,6 @@ export function ExamListeningDeck({
               >
                 <LocateFixed size={13} /> 定位本题
               </motion.button>
-            )}
-            {!canSeek && (
-              <span className="exam-radio-mode-pill is-mock">
-                {`广播模式${audioPausedCount > 0 ? ` · 暂停${audioPausedCount}` : ""}`}
-              </span>
             )}
           </div>
         </div>
@@ -221,19 +203,17 @@ export function ExamListeningDeck({
 
         <div className="exam-radio-controls">
           <div className="exam-transport-group">
-            {canSeek && (
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.9 }}
-                className="exam-skip-icon-btn"
-                onClick={() => seek(currentTime - 5)}
-                title="后退 5 秒"
-                aria-label="后退 5 秒"
-              >
-                <RotateCcw size={21} strokeWidth={1.9} />
-                <span>5</span>
-              </motion.button>
-            )}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.9 }}
+              className="exam-skip-icon-btn"
+              onClick={() => seek(currentTime - 5)}
+              title="后退 5 秒"
+              aria-label="后退 5 秒"
+            >
+              <RotateCcw size={21} strokeWidth={1.9} />
+              <span>5</span>
+            </motion.button>
 
             <motion.button
               type="button"
@@ -245,25 +225,23 @@ export function ExamListeningDeck({
               {playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" style={{ marginLeft: 2 }} />}
             </motion.button>
 
-            {canSeek && (
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.9 }}
-                className="exam-skip-icon-btn"
-                onClick={() => seek(currentTime + 5)}
-                title="前进 5 秒"
-                aria-label="前进 5 秒"
-              >
-                <RotateCw size={21} strokeWidth={1.9} />
-                <span>5</span>
-              </motion.button>
-            )}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.9 }}
+              className="exam-skip-icon-btn"
+              onClick={() => seek(currentTime + 5)}
+              title="前进 5 秒"
+              aria-label="前进 5 秒"
+            >
+              <RotateCw size={21} strokeWidth={1.9} />
+              <span>5</span>
+            </motion.button>
           </div>
 
           <div
-            className={`exam-wave-scrubber${canSeek ? " is-seekable" : ""}`}
+            className="exam-wave-scrubber is-seekable"
             role="slider"
-            tabIndex={canSeek ? 0 : -1}
+            tabIndex={0}
             aria-label="听力音频进度"
             aria-valuemin={0}
             aria-valuemax={totalDuration}
@@ -291,21 +269,19 @@ export function ExamListeningDeck({
           </span>
 
           <div className="exam-radio-utilities">
-            {canSeek && (
-              <label className="exam-speed-wrap" title="切换播放倍速">
-                <Gauge size={14} className="exam-speed-icon" aria-hidden="true" />
-                <select
-                  className="exam-speed-select"
-                  value={speed}
-                  onChange={(e) => setSpeed(Number(e.target.value))}
-                  aria-label="播放倍速"
-                >
-                  {speeds.map((s) => (
-                    <option key={s} value={s}>{s}x</option>
-                  ))}
-                </select>
-              </label>
-            )}
+            <label className="exam-speed-wrap" title="切换播放倍速">
+              <Gauge size={14} className="exam-speed-icon" aria-hidden="true" />
+              <select
+                className="exam-speed-select"
+                value={speed}
+                onChange={(e) => setSpeed(Number(e.target.value))}
+                aria-label="播放倍速"
+              >
+                {speeds.map((s) => (
+                  <option key={s} value={s}>{s}x</option>
+                ))}
+              </select>
+            </label>
 
             <div className="exam-volume-control">
               <button
@@ -354,8 +330,8 @@ export function ExamListeningDeck({
         />
       </div>
 
-      {/* Listening script reveal (practice / review mode only) */}
-      {canRevealScript && question.script && (
+      {/* Listening script reveal */}
+      {question.script && (
         <div className="exam-script-box">
           <button
             type="button"
