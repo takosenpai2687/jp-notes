@@ -10,13 +10,13 @@ import { useApp } from "./app-provider";
 export function SpeechButton({ target, label, reading, transport = requestSpeech }: {
   target: SpeechRequest; label: string; reading?: string; transport?: SpeechTransport;
 }) {
-  const { user, notify, cnCdnBaseUrl } = useApp();
+  const { notify, cnCdnBaseUrl } = useApp();
   const reducedMotion = useReducedMotion();
   const present = useIsPresent();
   const [state, setState] = useState<SpeechState>("idle");
   const stopRef = useRef<(() => void) | undefined>(undefined);
   const key = JSON.stringify(target);
-  useEffect(() => () => stopRef.current?.(), [key, user?.id]);
+  useEffect(() => () => stopRef.current?.(), [key]);
   useEffect(() => { if (!present) stopRef.current?.(); }, [present]);
 
   function toggle() {
@@ -74,7 +74,6 @@ export function SpeechButton({ target, label, reading, transport = requestSpeech
   }
   const active = state === "loading" || state === "playing";
   const action = state === "loading" ? "取消加载" : state === "playing" ? "停止播放" : state === "error" ? "重试播放" : "播放";
-  if (!user) return null;
   return <motion.button type="button" className={`speech-button speech-${state}`} onClick={toggle}
     aria-label={`${action}${label}`} title={`${action}${label}`} aria-pressed={active} data-state={state}
     whileHover={reducedMotion ? undefined : { scale: 1.08, rotate: -5 }}
