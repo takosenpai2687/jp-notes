@@ -75,12 +75,11 @@ export function ExamListeningDeck({
   audioBaseUrl?: string;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(group.audioDurationSeconds ?? 0);
+  const wasPlayingRef = useRef(false);
   const [speed, setSpeed] = useState<number>(1.0);
   const [volume, setVolume] = useState<number>(1.0);
   const [muted, setMuted] = useState(false);
+  const settingsRef = useRef({ speed, volume, muted });
   const [scriptOpen, setScriptOpen] = useState(false);
   const [audioError, setAudioError] = useState("");
   const [failedPrimarySrc, setFailedPrimarySrc] = useState<string | null>(null);
@@ -88,10 +87,24 @@ export function ExamListeningDeck({
   const primarySrc = group.audioFile ? resolveExamAudioUrl(examId, group.audioFile, audioBaseUrl) : "";
   const fallbackSrc = group.audioFile ? resolveExamAudioUrl(examId, group.audioFile, "/exams/audio") : "";
   const audioSrc = failedPrimarySrc === primarySrc && fallbackSrc ? fallbackSrc : primarySrc;
+  const fallbackDuration = group.audioDurationSeconds ?? 0;
+  const [playback, setPlayback] = useState(() => ({
+    src: audioSrc,
+    playing: false,
+    currentTime: 0,
+    duration: fallbackDuration,
+  }));
+  const playing = playback.src === audioSrc ? playback.playing : false;
+  const currentTime = playback.src === audioSrc ? playback.currentTime : 0;
+  const duration = playback.src === audioSrc ? playback.duration : fallbackDuration;
   const peaks = waveform?.src === audioSrc ? waveform.peaks : (waveformCache.get(audioSrc) ?? fallbackPeaks);
   const totalDuration = Math.max(1, duration);
   const progressRatio = Math.max(0, Math.min(1, currentTime / totalDuration));
   const effectiveVolume = muted ? 0 : volume;
+
+  useEffect(() => {
+    settingsRef.current = { speed, volume, muted };
+  }, [speed, volume, muted]);
 
   useEffect(() => {
     const el = audioRef.current;
@@ -109,8 +122,22 @@ export function ExamListeningDeck({
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
-    el.pause();
+    const { speed: s, volume: v, muted: m } = settingsRef.current;
+    el.playbackRate = s;
+    el.volume = v;
+    el.muted = m;
     el.currentTime = 0;
+    if (!wasPlayingRef.current || !audioSrc) {
+      el.pause();
+      return;
+    }
+    let cancelled = false;
+    void el.play().catch(() => {
+      if (cancelled) return;
+      wasPlayingRef.current = false;
+      setPlayback((prev) => (prev.src === audioSrc ? { ...prev, playing: false } : prev));
+    });
+    return () => { cancelled = true; };
   }, [audioSrc]);
 
   useEffect(() => {
@@ -142,7 +169,12 @@ export function ExamListeningDeck({
     if (!el) return;
     const clamped = Math.max(0, Math.min(duration || el.duration || 0, seconds));
     el.currentTime = clamped;
-    setCurrentTime(clamped);
+    setPlayback((prev) => ({
+      src: audioSrc,
+      playing: prev.src === audioSrc ? prev.playing : false,
+      currentTime: clamped,
+      duration: prev.src === audioSrc ? prev.duration : fallbackDuration,
+    }));
   }
 
   function handleWaveClick(e: MouseEvent<HTMLDivElement>) {
@@ -183,15 +215,58 @@ export function ExamListeningDeck({
           ref={audioRef}
           src={audioSrc}
           preload="metadata"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => setPlaying(false)}
-          onLoadedMetadata={(e) => {
-            const d = e.currentTarget.duration;
-            if (Number.isFinite(d) && d > 0) setDuration(Math.round(d));
+          onPlay={() => {
+            wasPlayingRef.current = true;
+            setPlayback((prev) => ({
+              src: audioSrc,
+              playing: true,
+              currentTime: prev.src === audioSrc ? prev.currentTime : 0,
+              duration: prev.src === audioSrc ? prev.duration : fallbackDuration,
+            }));
           }}
-          onTimeUpdate={(e) => setCurrentTime(Math.floor(e.currentTarget.currentTime))}
+          onPause={(e) => {
+            if (e.currentTarget.readyState > 0) wasPlayingRef.current = false;
+            setPlayback((prev) => ({
+              src: audioSrc,
+              playing: false,
+              currentTime: prev.src === audioSrc ? prev.currentTime : 0,
+              duration: prev.src === audioSrc ? prev.duration : fallbackDuration,
+            }));
+          }}
+          onEnded={() => {
+            wasPlayingRef.current = false;
+            setPlayback((prev) => ({
+              src: audioSrc,
+              playing: false,
+              currentTime: prev.src === audioSrc ? prev.currentTime : 0,
+              duration: prev.src === audioSrc ? prev.duration : fallbackDuration,
+            }));
+          }}
+          onLoadedMetadata={(e) => {
+            e.currentTarget.playbackRate = speed;
+            const d = e.currentTarget.duration;
+            if (Number.isFinite(d) && d > 0) {
+              const rounded = Math.round(d);
+              setPlayback((prev) => ({
+                src: audioSrc,
+                playing: prev.src === audioSrc ? prev.playing : !e.currentTarget.paused,
+                currentTime: prev.src === audioSrc ? prev.currentTime : Math.floor(e.currentTarget.currentTime),
+                duration: rounded,
+              }));
+            }
+          }}
+          onTimeUpdate={(e) => {
+            const nextTime = Math.floor(e.currentTarget.currentTime);
+            setPlayback((prev) => ({
+              src: audioSrc,
+              playing: !e.currentTarget.paused && !e.currentTarget.ended,
+              currentTime: nextTime,
+              duration: prev.src === audioSrc ? prev.duration : fallbackDuration,
+            }));
+          }}
           onError={() => {
+            wasPlayingRef.current = false;
+            setPlayback({ src: audioSrc, playing: false, currentTime: 0, duration: fallbackDuration });
             if (primarySrc && audioSrc !== fallbackSrc) {
               setFailedPrimarySrc(primarySrc);
               setAudioError("");
