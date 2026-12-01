@@ -340,21 +340,49 @@ function ExamSession({
   const activeSection: ExamSection = activeSections[Math.min(draft.sectionIndex, activeSections.length - 1)] ?? paper.sections[0];
   const isLastSection = draft.sectionIndex >= activeSections.length - 1;
 
-  // Flatten current section's questions (or all attempted sections when reviewing wrong-only)
-  const sectionQuestions = useMemo(() => {
-    const list: { group: ExamGroup; unit: ExamUnit; question: ExamQuestion }[] = [];
-    for (const group of activeSection.groups) {
-      for (const unit of group.units) {
-        for (const question of unit.questions) {
-          if (reviewing && reviewWrongOnly && (draft.answers[question.key] ?? null) === question.answer) {
-            continue;
+  const getReviewableQuestions = useCallback(
+    (sec: ExamSection, onlyWrong: boolean, answers: Record<string, number | null>) => {
+      const list: { group: ExamGroup; unit: ExamUnit; question: ExamQuestion }[] = [];
+      for (const group of sec.groups) {
+        for (const unit of group.units) {
+          for (const question of unit.questions) {
+            if (onlyWrong && (answers[question.key] ?? null) === question.answer) {
+              continue;
+            }
+            list.push({ group, unit, question });
           }
-          list.push({ group, unit, question });
         }
       }
+      return list;
+    },
+    [],
+  );
+
+  // Flatten current section's questions (filtered to wrong/blank when reviewing wrong-only)
+  const sectionQuestions = useMemo(
+    () => getReviewableQuestions(activeSection, reviewing && reviewWrongOnly, draft.answers),
+    [getReviewableQuestions, activeSection, reviewing, reviewWrongOnly, draft.answers],
+  );
+
+  const prevReviewSectionIdx = useMemo(() => {
+    if (!reviewing) return -1;
+    for (let i = draft.sectionIndex - 1; i >= 0; i--) {
+      if (getReviewableQuestions(activeSections[i], reviewWrongOnly, draft.answers).length > 0) {
+        return i;
+      }
     }
-    return list;
-  }, [activeSection, reviewing, reviewWrongOnly, draft.answers]);
+    return -1;
+  }, [reviewing, draft.sectionIndex, activeSections, getReviewableQuestions, reviewWrongOnly, draft.answers]);
+
+  const nextReviewSectionIdx = useMemo(() => {
+    if (!reviewing) return -1;
+    for (let i = draft.sectionIndex + 1; i < activeSections.length; i++) {
+      if (getReviewableQuestions(activeSections[i], reviewWrongOnly, draft.answers).length > 0) {
+        return i;
+      }
+    }
+    return -1;
+  }, [reviewing, draft.sectionIndex, activeSections, getReviewableQuestions, reviewWrongOnly, draft.answers]);
 
   const currentIdx = Math.max(0, sectionQuestions.findIndex((item) => item.question.key === draft.questionKey));
   const current = sectionQuestions[currentIdx] ?? sectionQuestions[0];
@@ -513,12 +541,38 @@ function ExamSession({
     setSheetOpen(false);
   }, [updateDraft]);
 
+  const switchToSection = useCallback((sIdx: number, position: "first" | "last" = "first") => {
+    const sec = activeSections[sIdx];
+    if (!sec) return;
+    setActiveAnchor(null);
+    setActiveFootnote(null);
+    setSheetOpen(false);
+    const list = getReviewableQuestions(sec, reviewing && reviewWrongOnly, draftRef.current.answers);
+    const picked = position === "last" ? list[list.length - 1] : list[0];
+    const fallbackKey = sec.groups[0]?.units[0]?.questions[0]?.key ?? "";
+    const targetKey = picked?.question.key ?? fallbackKey;
+    updateDraft((prev) => ({ ...prev, sectionIndex: sIdx, questionKey: targetKey }), !result);
+    window.scrollTo({ top: 0, behavior: reducedMotion ? "instant" : "smooth" });
+  }, [activeSections, getReviewableQuestions, reviewing, reviewWrongOnly, updateDraft, result, reducedMotion]);
+
   const moveBy = useCallback((delta: number) => {
     if (!sectionQuestions.length) return;
+    if (delta > 0 && currentIdx >= sectionQuestions.length - 1) {
+      if (reviewing && nextReviewSectionIdx !== -1) {
+        switchToSection(nextReviewSectionIdx, "first");
+      }
+      return;
+    }
+    if (delta < 0 && currentIdx <= 0) {
+      if (reviewing && prevReviewSectionIdx !== -1) {
+        switchToSection(prevReviewSectionIdx, "last");
+      }
+      return;
+    }
     const nextIdx = Math.min(sectionQuestions.length - 1, Math.max(0, currentIdx + delta));
     const target = sectionQuestions[nextIdx];
     if (target) jumpToQuestion(target.question.key);
-  }, [sectionQuestions, currentIdx, jumpToQuestion]);
+  }, [sectionQuestions, currentIdx, reviewing, nextReviewSectionIdx, prevReviewSectionIdx, switchToSection, jumpToQuestion]);
 
   // Star-ordering magnetic slot interaction
   const handleStarTileClick = useCallback((question: ExamQuestion, optionIdx: number) => {
@@ -631,7 +685,7 @@ function ExamSession({
         ? qs.find((q) => (draftRef.current.answers[q.key] ?? null) !== q.answer)
         : qs[0];
       if (match) {
-        setDraft((prev) => ({ ...prev, sectionIndex: sIdx, questionKey: match.key }));
+        updateDraft((prev) => ({ ...prev, sectionIndex: sIdx, questionKey: match.key }), false);
         break;
       }
     }
@@ -863,8 +917,7 @@ function ExamSession({
                 disabled={!canSwitch && !isCurrent}
                 onClick={() => {
                   if (!canSwitch) return;
-                  const firstKey = sec.groups[0]?.units[0]?.questions[0]?.key ?? "";
-                  setDraft((prev) => ({ ...prev, sectionIndex: sIdx, questionKey: firstKey }));
+                  switchToSection(sIdx, "first");
                 }}
                 className={`exam-step-tab${isCurrent ? " is-current" : ""}${sIdx < draft.sectionIndex ? " is-done" : ""}`}
               >
@@ -907,9 +960,20 @@ function ExamSession({
         <div className="empty-state">
           <h2>本科目段全部答对！</h2>
           <p>当前筛选下没有错题或留白，试试切换其他科目段或查看全部题目。</p>
-          <button type="button" className="button primary" onClick={() => setReviewWrongOnly(false)}>
-            查看本段全部题目
-          </button>
+          <div className="exam-empty-actions">
+            <button type="button" className="button secondary" onClick={() => setReviewWrongOnly(false)}>
+              查看本段全部题目
+            </button>
+            {nextReviewSectionIdx !== -1 && (
+              <button
+                type="button"
+                className="button primary exam-btn-warm"
+                onClick={() => switchToSection(nextReviewSectionIdx, "first")}
+              >
+                下一部分：{activeSections[nextReviewSectionIdx]?.titleZh} <ChevronRight size={16} />
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <div className={`exam-workspace${hasPassage ? " has-passage" : ""}`}>
@@ -1338,15 +1402,23 @@ function ExamSession({
                   <button
                     type="button"
                     className="button secondary"
-                    disabled={currentIdx === 0}
+                    disabled={currentIdx === 0 && !(reviewing && prevReviewSectionIdx !== -1)}
                     onClick={() => moveBy(-1)}
                   >
-                    <ChevronLeft size={17} /> 上一题
+                    <ChevronLeft size={17} /> {currentIdx === 0 && reviewing && prevReviewSectionIdx !== -1 ? "上一部分" : "上一题"}
                   </button>
                   <span>{currentIdx + 1} / {sectionQuestions.length}</span>
                   {currentIdx < sectionQuestions.length - 1 ? (
                     <button type="button" className="button primary exam-btn-warm" onClick={() => moveBy(1)}>
                       下一题 <ChevronRight size={17} />
+                    </button>
+                  ) : reviewing && nextReviewSectionIdx !== -1 ? (
+                    <button
+                      type="button"
+                      className="button primary exam-btn-warm"
+                      onClick={() => switchToSection(nextReviewSectionIdx, "first")}
+                    >
+                      下一部分 <ChevronRight size={17} />
                     </button>
                   ) : reviewing ? (
                     <button type="button" className="button primary exam-btn-warm" onClick={() => setReviewing(false)}>
