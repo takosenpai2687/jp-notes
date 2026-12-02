@@ -243,23 +243,28 @@ export function ExamListeningDeck({
             }));
           }}
           onLoadedMetadata={(e) => {
-            e.currentTarget.playbackRate = speed;
-            const d = e.currentTarget.duration;
+            const el = e.currentTarget;
+            el.playbackRate = speed;
+            const d = el.duration;
+            const isPlaying = !el.paused && !el.ended;
+            const currentPos = Math.floor(el.currentTime);
             if (Number.isFinite(d) && d > 0) {
               const rounded = Math.round(d);
               setPlayback((prev) => ({
                 src: audioSrc,
-                playing: prev.src === audioSrc ? prev.playing : !e.currentTarget.paused,
-                currentTime: prev.src === audioSrc ? prev.currentTime : Math.floor(e.currentTarget.currentTime),
+                playing: prev.src === audioSrc ? prev.playing : isPlaying,
+                currentTime: prev.src === audioSrc ? prev.currentTime : currentPos,
                 duration: rounded,
               }));
             }
           }}
           onTimeUpdate={(e) => {
-            const nextTime = Math.floor(e.currentTarget.currentTime);
+            const el = e.currentTarget;
+            const nextTime = Math.floor(el.currentTime);
+            const isPlaying = !el.paused && !el.ended;
             setPlayback((prev) => ({
               src: audioSrc,
-              playing: !e.currentTarget.paused && !e.currentTarget.ended,
+              playing: isPlaying,
               currentTime: nextTime,
               duration: prev.src === audioSrc ? prev.duration : fallbackDuration,
             }));
