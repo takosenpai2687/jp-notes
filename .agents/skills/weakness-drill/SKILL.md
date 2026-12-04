@@ -16,7 +16,7 @@ concise weakness diagnosis and targeted, JLPT-authentic practice questions.
 ## Step 1: Collect or Accept Mistake Input
 
 Accept any of these three input forms from the user (if the user has not provided
-mistakes yet, give them the 1-line copy snippet below):
+mistakes yet, give them the `<production-url>/api/progress` or 1-line copy snippet below):
 
 1. **Progress JSON (fastest for production)**:
    Tell the user to run this 1-liner in DevTools Console on the production site
