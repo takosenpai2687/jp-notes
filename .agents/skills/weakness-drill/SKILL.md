@@ -15,10 +15,16 @@ concise weakness diagnosis and targeted, JLPT-authentic practice questions.
 
 ## Step 1: Collect or Accept Mistake Input
 
-Accept any of these three input forms from the user (if the user has not provided
-mistakes yet, give them the `<production-url>/api/progress` or 1-line copy snippet below):
+Accept any of these three input forms from the user (check `.env.drill` first!):
 
-1. **Progress JSON (fastest for production)**:
+1. **Zero-touch via `.env.drill` + `browser` subagent (preferred when `.env.drill` exists)**:
+   If `.env.drill` exists at the repository root (with `TAKO_PROD_URL`,
+   `TAKO_USERNAME`, `TAKO_PASSWORD`), invoke the `browser` subagent to open
+   `TAKO_PROD_URL`, sign in via the login UI with `TAKO_USERNAME` / `TAKO_PASSWORD`
+   (same-origin browser flow, avoiding CSRF rejections), navigate to `/api/progress`,
+   and save/return the JSON so the user needs zero manual steps.
+
+2. **Progress JSON (manual fallback)**:
    Tell the user to run this 1-liner in DevTools Console on the production site
    (works for both logged-in accounts and guest `localStorage`):
    ```js
