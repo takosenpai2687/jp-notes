@@ -1,7 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { X, CloudSun, ArrowUpRight, Sparkle, Plus } from "lucide-react";
+import { X, CloudSun } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 
@@ -42,7 +42,6 @@ export function CloudFriend({ className = "" }: { className?: string }) {
 export function IslandArt({ kind }: { kind: "quiz" | "notes" | "exams" | "vocabulary" }) {
   return (
     <div className={`island-art art-${kind}`} aria-hidden="true">
-      <span className="art-spark spark-one"><Sparkle size={23} strokeWidth={1.4} /></span><span className="art-spark spark-two"><Plus size={17} strokeWidth={1.4} /></span>
       <div className="island-shadow" /><div className="island-base" />
       {kind === "quiz" ? (
         <><div className="kana-tile tile-back">あ</div><div className="kana-tile tile-front">の<span>?</span></div>
@@ -73,8 +72,4 @@ export function EmptyState({ title, children, action }: { title: string; childre
 export function Arrival({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   return <motion.div className={className} initial={{ y: 12 }} animate={{ y: 0 }}
     transition={{ duration: .45, delay, ease: [.22, 1, .36, 1] }}>{children}</motion.div>;
-}
-
-export function ArrowCircle() {
-  return <span className="arrow-circle" aria-hidden="true"><ArrowUpRight size={20} /></span>;
 }

@@ -49,3 +49,4 @@ next-env.d.ts
 /.netlify-content/
 /cdn-bundle/
 /public/exams/audio/
+/.unslop/

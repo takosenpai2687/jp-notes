@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BookOpen, Check, ChevronRight, Flag, Footprints, Leaf, Sparkle, Sparkles } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Flag, Footprints } from "lucide-react";
 import { motion } from "motion/react";
 import { useApp } from "./app-provider";
-import { Arrival, ArrowCircle, CloudFriend, IslandArt } from "./ui";
+import { Arrival, CloudFriend, IslandArt } from "./ui";
 import { formatDate, levelLabels, levels } from "@/lib/models";
 import type { Level } from "@/lib/models";
 
@@ -14,10 +14,10 @@ export interface HomeCatalog {
 }
 
 const islands = [
-  { kind: "notes", title: "笔记森林", subtitle: "ひとつずつ、わかる。", action: "翻开笔记", tag: "NOTES", icon: BookOpen },
-  { kind: "quiz", title: "语法试炼", subtitle: "ちょっと、チャレンジ。", action: "开始挑战", tag: "QUIZ", icon: Flag },
-  { kind: "vocabulary", title: "单词花园", subtitle: "ことばの種を、まこう。", action: "探索花园", tag: "WORDS", icon: Leaf },
-  { kind: "exams", title: "真题远征", subtitle: "いざ、本番の空へ。", action: "开启远征", tag: "PAST PAPERS", icon: Sparkles },
+  { kind: "notes", title: "笔记森林", subtitle: "ひとつずつ、わかる。", action: "翻开笔记" },
+  { kind: "quiz", title: "语法试炼", subtitle: "ちょっと、チャレンジ。", action: "开始挑战" },
+  { kind: "vocabulary", title: "单词花园", subtitle: "ことばの種を、まこう。", action: "探索花园" },
+  { kind: "exams", title: "真题远征", subtitle: "いざ、本番の空へ。", action: "开启远征" },
 ] as const;
 
 export function Home({ catalog }: { catalog: HomeCatalog }) {
@@ -31,13 +31,13 @@ export function Home({ catalog }: { catalog: HomeCatalog }) {
     <div className="home-page">
       <Arrival className="home-heading">
         <div>
-          <p className="eyebrow"><span className="sun-dot" /> きょうも、少しずつ。</p>
-          <h1>今天，想去哪座<span className="heading-sky">岛</span>？<span className="heading-spark" aria-hidden="true"><Sparkle size={30} strokeWidth={1.2} /></span></h1>
+          <p className="eyebrow" lang="ja"><span className="sun-dot" /> きょうも、少しずつ。</p>
+          <h1>今天，想去哪座<span className="heading-sky">岛</span>？</h1>
         </div>
-        <div className="home-cloud"><span className="cloud-note">いっしょに、行こう！</span><CloudFriend /></div>
+        <div className="home-cloud"><span className="cloud-note" lang="ja">いっしょに、行こう！</span><CloudFriend /></div>
       </Arrival>
       <Arrival className="voyage-bar" delay={.06}>
-        <div className="voyage-label"><span className="route-symbol"><Flag size={19} /></span><div><strong>选择你的航线</strong><span>从这里，驶向更大的世界</span></div></div>
+        <div className="voyage-label"><span className="route-symbol"><Flag size={18} strokeWidth={1.5} /></span><div><strong>选择你的航线</strong><span>从这里，驶向更大的世界</span></div></div>
         <div className="level-track" aria-label="日语难度">
           {levels.map((item, index) => (
             <button key={item} onClick={() => setPreferredLevel(item)} aria-pressed={item === level}
@@ -49,24 +49,23 @@ export function Home({ catalog }: { catalog: HomeCatalog }) {
             </button>
           ))}
         </div>
-        <div className="voyage-caption"><span>{level}</span><span>{levelLabels[level].split(" · ")[0]}</span></div>
+        <div className="voyage-caption"><span>{level}</span><span lang="ja">{levelLabels[level].split(" · ")[0]}</span></div>
       </Arrival>
-      <div className="section-line"><h2><span className="section-spark"><Sparkle size={16} strokeWidth={1.3} /></span> 四座小岛，无限可能</h2><span>选一个，开始今天的小冒险 <ArrowRight size={14} /></span></div>
+      <div className="section-line"><h2>四座小岛</h2><span>选一座，开始今天的小冒险</span></div>
       <div className="island-grid">
         {islands.map((island, index) => {
           const count = island.kind === "quiz" ? levelCounts.quizzes : island.kind === "exams" ? levelCounts.exams : levelCounts.notes;
           return (
             <motion.div key={island.kind} initial={{ y: 18 }} animate={{ y: 0 }}
               transition={{ duration: .55, delay: .12 + index * .07, ease: [.22, 1, .36, 1] }}
-              whileHover={{ y: -7 }} whileTap={{ scale: .987 }} className={`island-card island-${island.kind}`}>
+              whileHover={{ y: -4 }} whileTap={{ scale: .987 }} className={`island-card island-${island.kind}`}>
               <Link href={`/${island.kind}?level=${level}`} prefetch={false} className="island-card-link" aria-label={`${island.title}，${level}`}>
                 <div className="island-copy">
-                  <div className="island-card-meta"><span><island.icon size={14} /> {island.tag}</span></div>
-                  <h3>{island.title}</h3><p className="island-japanese">{island.subtitle}</p>
-                  <div className="island-action"><strong>{island.action} <ArrowRight size={16} /></strong>
+                  <h3>{island.title}</h3><p className="island-japanese" lang="ja">{island.subtitle}</p>
+                  <div className="island-action"><strong>{island.action} <ArrowRight size={16} strokeWidth={1.5} /></strong>
                     <span>{island.kind === "vocabulary" ? `${level} · 五十音浏览 / 随机抽背` : island.kind === "exams" ? (count > 0 ? `${level} · ${count} 套官方真题` : `${level} · 真题整理中`) : `${level} · ${count} ${island.kind === "quiz" ? "份测验" : "篇笔记"}`}</span></div>
                 </div>
-                <IslandArt kind={island.kind} /><ArrowCircle />
+                <IslandArt kind={island.kind} />
               </Link>
             </motion.div>
           );
@@ -74,7 +73,7 @@ export function Home({ catalog }: { catalog: HomeCatalog }) {
       </div>
       <Arrival className="home-bottom-grid" delay={.36}>
         <section className="journey-card">
-          <div className="card-title-row"><h2><Footprints size={18} /> 留下的小小足迹</h2><Link href="/records" prefetch={false}>全部足迹 <ChevronRight size={15} /></Link></div>
+          <div className="card-title-row"><h2><Footprints size={16} strokeWidth={1.5} /> 留下的小小足迹</h2><Link href="/records" prefetch={false}>全部足迹 <ChevronRight size={16} strokeWidth={1.5} /></Link></div>
           <div className="journey-stats">
             <div><strong>{loading ? "—" : completed}<small> / {levelCounts.quizzes}</small></strong><span>{level} 测验已探索</span></div>
             <div><strong>{levelCounts.notes}<small> 篇</small></strong><span>{level} 可读笔记</span></div>
@@ -83,19 +82,16 @@ export function Home({ catalog }: { catalog: HomeCatalog }) {
           <div className="journey-footnote"><span className="tiny-status" /> {loading ? "正在寻找你的足迹…" : latest ? `最近探索：${latest.title} · ${formatDate(latest.completedAt)}` : "第一步还没留下？今天就是很好的开始。"}</div>
         </section>
         <section className="daily-card">
-          <span className="daily-kana" aria-hidden="true">一歩</span>
-          <div><span className="daily-label">今日的一小步</span><h2>{nextQuiz ? `试试「${nextQuiz.title}」？` : `${level} 航线还在绘制中`}</h2>
+          <span className="daily-kana" aria-hidden="true" lang="ja">一歩</span>
+          <div><span className="daily-label">今日的一小步</span><h2>{nextQuiz ? `试试“${nextQuiz.title}”？` : `${level} 航线还在绘制中`}</h2>
             <p>{nextQuiz ? `${nextQuiz.count} 道小题，给自己一点专注的时间。` : "先去 N5 或 N4 的小岛逛逛吧。"}</p>
-            {nextQuiz ? <Link className="text-button" href={`/quiz/${nextQuiz.id}`} prefetch={false}>轻轻出发 <ArrowRight size={16} /></Link> :
-              <button className="text-button" onClick={() => setPreferredLevel("N5")}>看看 N5 航线 <ArrowRight size={16} /></button>}
+            {nextQuiz ? <Link className="text-button" href={`/quiz/${nextQuiz.id}`} prefetch={false}>轻轻出发 <ArrowRight size={16} strokeWidth={1.5} /></Link> :
+              <button className="text-button" onClick={() => setPreferredLevel("N5")}>看看 N5 航线 <ArrowRight size={16} strokeWidth={1.5} /></button>}
           </div>
         </section>
       </Arrival>
-      {!user && <div className="guest-note"><span><CloudFriend /> 你正在自由探索，学习记录会保存在此浏览器。</span>
-        <button onClick={openAuth}>领取学习护照，让足迹有个家 <ArrowUpRightSmall /></button></div>}
+      {!user && <div className="guest-note"><span>你正在自由探索，学习记录会保存在此浏览器。</span>
+        <button onClick={openAuth}>领取学习护照，让足迹有个家 <ArrowRight size={16} strokeWidth={1.5} /></button></div>}
     </div>
   );
-}
-function ArrowUpRightSmall() {
-  return <ArrowRight size={14} className="-rotate-45" />;
 }
