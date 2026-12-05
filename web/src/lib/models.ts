@@ -16,11 +16,13 @@ export const levelLabels: Record<Level, string> = {
 export const questionSchema = z.object({
   stem: z.string().min(1),
   source: z.string().min(1),
-  options: z.array(z.string()).length(4),
+  options: z.array(z.string().min(1)).min(2).max(4),
   answer: z.number().int().min(0).max(3),
   explain: z.string().min(1),
   translation: z.string().min(1),
   tip: z.string().optional(),
+}).refine((q) => q.answer < q.options.length, {
+  message: "Answer index must be within options length.",
 });
 
 export const quizSchema = z.object({

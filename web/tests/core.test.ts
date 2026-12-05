@@ -39,7 +39,7 @@ test("catalog loads every source JSON and Markdown, never standalone HTML", () =
   const allContent = loadContent();
   for (const source of allContent.quizzes) {
     assert.equal(source.questions.length, source.count);
-    assert.ok(source.questions.every((question) => question.options.length === 4));
+    assert.ok(source.questions.every((question) => question.options.length >= 2 && question.options.length <= 4));
     if (source.noteId) assert.equal(allContent.notes.find((note) => note.id === source.noteId)?.quizId, source.id);
   }
   assert.equal(getNote(catalog.notes[0].id)?.title, catalog.notes[0].title);

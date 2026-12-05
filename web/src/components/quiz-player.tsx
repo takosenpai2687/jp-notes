@@ -95,13 +95,19 @@ function QuizSession({ quiz, scope }: { quiz: Quiz; scope: string }) {
     function keydown(event: KeyboardEvent) {
       if (mapOpen || confirmOpen || restartOpen || (result && !reviewing)) return;
       if (event.target instanceof HTMLElement && (event.target.closest('input, textarea, select, [role="dialog"]') || event.target.isContentEditable)) return;
-      if (/^[1-4]$/.test(event.key)) { event.preventDefault(); choose(Number(event.key) - 1); }
+      if (/^[1-4]$/.test(event.key)) {
+        const opt = Number(event.key) - 1;
+        if (opt < question.options.length) {
+          event.preventDefault();
+          choose(opt);
+        }
+      }
       if (event.key === "ArrowLeft") { event.preventDefault(); move(index - 1); }
       if (event.key === "ArrowRight") { event.preventDefault(); move(index + 1); }
     }
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
-  }, [choose, move, index, mapOpen, confirmOpen, restartOpen, result, reviewing]);
+  }, [choose, move, index, mapOpen, confirmOpen, restartOpen, result, reviewing, question.options.length]);
 
   async function save(attempt: Attempt) {
     if (savingRef.current) return;
@@ -229,7 +235,7 @@ function QuizSession({ quiz, scope }: { quiz: Quiz; scope: string }) {
                   </div>
                 </section>
               </ContentTransition>
-              <div className="quiz-helper"><span><Check size={14} /> {result ? "本次挑战已结束" : storageError ? "草稿保存遇到问题" : "答题草稿自动保存在本机"}</span><span className="keyboard-hint"><kbd>1</kbd>–<kbd>4</kbd> 选择 <kbd>←</kbd><kbd>→</kbd> 切题</span></div>
+              <div className="quiz-helper"><span><Check size={14} /> {result ? "本次挑战已结束" : storageError ? "草稿保存遇到问题" : "答题草稿自动保存在本机"}</span><span className="keyboard-hint"><kbd>1</kbd>–<kbd>{question.options.length}</kbd> 选择 <kbd>←</kbd><kbd>→</kbd> 切题</span></div>
               <details className="quiz-summary"><summary><Lightbulb size={17} /> 行前小抄 · 本课知识点<span>点击展开</span></summary><ul>{quiz.summary.map((text, position) => <li key={position}>{text}</li>)}</ul></details>
             </div>
             <aside className="quiz-aside"><section className="quiz-map-card"><h2><Grid2X2 size={17} /> 这次挑战的地图 <span>{quiz.count} 题</span></h2>

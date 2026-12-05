@@ -29,7 +29,7 @@ function findMissingNotes() {
       listFiles(path.join(quizRoot, folder), ".json").map((file) => file.slice(0, -5).normalize("NFC")),
     );
     for (const noteFile of noteFiles) {
-      if (noteFile === "0.课程地址.md") continue;
+      if (noteFile === "0.课程地址.md" || noteFile === "0.N4语法导图.md") continue;
       const base = noteFile.slice(0, -3).normalize("NFC");
       if (!quizBases.has(base)) {
         missing.push({
@@ -108,7 +108,7 @@ function validateQuizFile(fullPath) {
   quiz.questions.forEach((q, idx) => {
     const qNum = idx + 1;
     const normalizedOptions = q.options.map((opt) => opt.trim().normalize("NFC"));
-    if (new Set(normalizedOptions).size !== 4) {
+    if (new Set(normalizedOptions).size !== q.options.length) {
       errors.push(`Q${qNum}: duplicate options detected (${JSON.stringify(q.options)}).`);
     }
     if (!/[＿_]{1,}|（\s*）|\(\s*\)|★/.test(q.stem)) {
@@ -130,9 +130,11 @@ function validateQuizFile(fullPath) {
     }
   });
 
+  const hasTwoOptionOnly = quiz.questions.every((q) => q.options.length === 2);
   if (quiz.questions.length >= 6) {
     const maxShare = Math.max(...answerCounts) / quiz.questions.length;
-    if (maxShare > 0.5) {
+    const threshold = hasTwoOptionOnly ? 0.65 : 0.5;
+    if (maxShare > threshold) {
       warnings.push(`Skewed answer distribution [${answerCounts.join(", ")}] (max ${(maxShare * 100).toFixed(0)}%).`);
     }
     if (answerTexts.size === 1) {
@@ -140,7 +142,7 @@ function validateQuizFile(fullPath) {
     }
   }
 
-  const verbatimExamCount = quiz.questions.filter((q) => /^(?:真题|例题)/.test(q.source ?? "")).length;
+  const verbatimExamCount = quiz.questions.filter((q) => /^(?:真题|例题|第一大题|第二大题)/.test(q.source ?? "")).length;
   if (quiz.questions.length > 10 && verbatimExamCount < quiz.questions.length) {
     warnings.push(`Exceeds 10-question cap (${quiz.questions.length}q, only ${verbatimExamCount} verbatim 真题/例题).`);
   }
