@@ -70,7 +70,7 @@ quiz UI & keyboard shortcuts) under `drills/<level>/<YYYY-MM-DD>-<slug>.html`
    - **Same Question Kind**:
      - `underline-choice`: wrap target in `[[u:...]]` (rendered as underlined text).
      - `blank-choice`: use `＿＿＿` (rendered as dashed blank and auto-filled on answer).
-     - `star-ordering`: use `＿ ＿ ★ ＿` (with `★` highlighted) and verify the 4 segments have a **unique** grammatical order.
+     - `star-ordering`: set `"kind": "star-ordering"`, `"starIndex": 2` (or slot index), and `"starOrder": [i0, i1, i2, i3]` alongside `＿ ＿ ★ ＿` in `stem`, and verify the 4 segments have a **unique** grammatical order. The HTML builder renders 4 interactive slots and only validates once all 4 slots are filled, then displays the full 4-slot correct order.
      - `usage-choice`: 4 natural sentences using `[[u:word]]`.
    - **Strict Single-Answer Rule (zero dual-correct options)**: Every question
      MUST have **exactly one** grammatically and semantically valid answer.

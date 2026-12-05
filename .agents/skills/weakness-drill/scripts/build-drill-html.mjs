@@ -83,6 +83,18 @@ h1, h2, h3, p { margin: 0; }
 .stem-blank.filled { background: #eff9fd; border-radius: 6px 6px 0 0; border-bottom-style: solid; font-weight: 800; }
 .stem-underline { text-decoration: underline; text-decoration-color: #3196c4; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .stem-star { display: inline-grid; place-items: center; min-width: 30px; padding: 0 6px; margin: 0 2px; border-radius: 6px; background: #fff5dc; border: 1.5px solid #e7be5b; color: #b57c16; font-weight: 850; line-height: 1.5; }
+.star-slots-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; vertical-align: middle; margin: 2px 4px; }
+.star-slot { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 68px; min-height: 34px; padding: 2px 10px; border: 0; border-bottom: 2px dashed #79bddc; border-radius: 7px 7px 0 0; background: #f4fbff; color: #2b7ea7; font-size: 16px; font-weight: 750; }
+.star-slot.is-star { border-bottom-color: #d69d2c; background: #fff9e8; color: #a76f12; }
+.star-slot.is-filled { border-bottom-style: solid; background: #e8f6fd; }
+.star-slot.is-star.is-filled { background: #fff1cc; }
+.star-slot.is-correct { background: #e7f6ee !important; border-bottom-color: #55a480 !important; color: #2b7a5d !important; }
+.star-slot.is-wrong { background: #ffefeb !important; border-bottom-color: #d68877 !important; color: #9c5344 !important; }
+.star-helper { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 12px 0 14px; padding: 9px 12px; border-radius: 11px; background: #f4f9fd; border: 1px solid #e1eef6; color: #5b7e94; font-size: 12.5px; }
+.star-helper button { border: none; background: none; color: #178dc5; font-weight: 750; font-size: 12.5px; padding: 0; }
+.star-order-answer { margin-top: 10px; padding: 8px 11px; border-radius: 8px; background: #ffffffc4; color: #2f5b73; font-size: 13px; font-weight: 700; }
+.quiz-option.is-placed { border-color: #9ecfe5; background: #f2faff; }
+.quiz-option.is-star-picked { border-color: #e4ba5f; background: #fffaf0; }
 .question-instruction { color: #7c92a3; font-size: var(--fs-meta); margin: 14px 0 16px; }
 
 .question-options { display: flex; flex-direction: column; gap: 11px; }
@@ -257,18 +269,10 @@ kbd { background: #fff; border: 1px solid #e0ebf2; border-bottom-width: 2px; pad
 const DRILL = ${payloadJson};
 const STORAGE_KEY = "tako-jp:local-drill:" + DRILL.id;
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed.answers) && parsed.answers.length === DRILL.questions.length) {
-        return parsed;
-      }
-    }
-  } catch {}
+function freshState() {
   return {
     answers: Array(DRILL.questions.length).fill(null),
+    starPlacements: DRILL.questions.map(() => [null, null, null, null]),
     index: 0,
     startedAt: Date.now(),
     finished: false,
@@ -277,9 +281,37 @@ function loadState() {
   };
 }
 
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.answers) && parsed.answers.length === DRILL.questions.length) {
+        if (!Array.isArray(parsed.starPlacements) || parsed.starPlacements.length !== DRILL.questions.length) {
+          parsed.starPlacements = DRILL.questions.map(() => [null, null, null, null]);
+        }
+        return parsed;
+      }
+    }
+  } catch {}
+  return freshState();
+}
+
 let state = loadState();
 function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+function isQuestionCorrect(q, i) {
+  const a = state.answers[i];
+  if (a === null) return false;
+  if (q.kind === "star-ordering" && Array.isArray(q.starOrder)) {
+    const slots = state.starPlacements[i] || [null, null, null, null];
+    if (slots.every((x) => x !== null)) {
+      return q.starOrder.every((optIdx, slotIdx) => slots[slotIdx] === optIdx);
+    }
+  }
+  return a === q.answer;
 }
 
 function fmtTime(sec) {
@@ -296,9 +328,38 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
-function renderStem(stem, q, selected) {
+function renderStarSlotsHtml(q, slots, selected) {
+  const starIdx = q.starIndex ?? 2;
+  const locked = selected !== null || state.finished;
+  let out = '<span class="star-slots-inline">';
+  for (let s = 0; s < 4; s++) {
+    const placedOpt = slots[s];
+    const isStar = s === starIdx;
+    const isFilled = placedOpt !== null;
+    let stateCls = "";
+    if (selected !== null && Array.isArray(q.starOrder)) {
+      stateCls = placedOpt === q.starOrder[s] ? " is-correct" : " is-wrong";
+    }
+    const label = isFilled ? esc(q.options[placedOpt]) : (isStar ? "★" : "　");
+    out += '<button type="button" class="star-slot' +
+      (isStar ? " is-star" : "") +
+      (isFilled ? " is-filled" : "") +
+      stateCls +
+      '" data-slot="' + s + '"' + (locked || !isFilled ? " disabled" : "") + '>' +
+      (isStar && isFilled ? "★ " : "") + label +
+      '</button>';
+  }
+  out += '</span>';
+  return out;
+}
+
+function renderStem(stem, q, selected, slots) {
   let html = esc(stem);
   html = html.replace(/\\[\\[u:(.*?)\\]\\]/g, '<span class="stem-underline">$1</span>');
+  if (q.kind === "star-ordering") {
+    html = html.replace(/＿\\s*＿\\s*★\\s*＿/, () => renderStarSlotsHtml(q, slots, selected));
+    return html;
+  }
   html = html.replace(/★/g, '<span class="stem-star">★</span>');
   html = html.replace(/（　+）|＿+/g, () => {
     if (selected !== null) {
@@ -322,7 +383,7 @@ function renderHeader() {
 function renderMap(targetEl) {
   targetEl.innerHTML = DRILL.questions.map((q, i) => {
     const a = state.answers[i];
-    const cls = a === null ? "unanswered" : (a === q.answer ? "correct" : "wrong");
+    const cls = a === null ? "unanswered" : (isQuestionCorrect(q, i) ? "correct" : "wrong");
     const cur = i === state.index ? " current" : "";
     return '<button type="button" class="question-dot ' + cls + cur + '" data-jump="' + i + '">' + (i + 1) + '</button>';
   }).join("");
@@ -339,6 +400,9 @@ function renderMap(targetEl) {
 function renderQuestion() {
   const q = DRILL.questions[state.index];
   const selected = state.answers[state.index];
+  const slots = state.starPlacements[state.index] || [null, null, null, null];
+  const isStar = q.kind === "star-ordering";
+  const starIdx = q.starIndex ?? 2;
   const card = document.getElementById("question-card");
   const numStr = String(state.index + 1).padStart(2, "0");
   const totStr = String(DRILL.questions.length).padStart(2, "0");
@@ -346,9 +410,14 @@ function renderQuestion() {
   let optionsHtml = q.options.map((opt, pos) => {
     const isCorrect = selected !== null && pos === q.answer;
     const isWrong = selected === pos && pos !== q.answer;
-    const cls = (isCorrect ? " option-correct" : "") + (isWrong ? " option-wrong" : "");
+    const placedSlot = isStar ? slots.indexOf(pos) : -1;
+    const isInStarSlot = isStar && placedSlot === starIdx;
+    const cls = (isCorrect ? " option-correct" : "") +
+      (isWrong ? " option-wrong" : "") +
+      (placedSlot !== -1 ? " is-placed" : "") +
+      (isInStarSlot ? " is-star-picked" : "");
     const keyChar = String.fromCharCode(65 + pos);
-    const badge = isCorrect ? "✓" : isWrong ? "✕" : String(pos + 1);
+    const badge = isCorrect ? "✓" : isWrong ? "✕" : (isInStarSlot ? "★" : placedSlot !== -1 ? ("槽" + (placedSlot + 1)) : String(pos + 1));
     const disabled = (selected !== null || state.finished) ? " disabled" : "";
     return '<button type="button" class="quiz-option' + cls + '" data-opt="' + pos + '"' + disabled + '>' +
       '<span class="option-key">' + keyChar + '</span>' +
@@ -357,16 +426,31 @@ function renderQuestion() {
       '</button>';
   }).join("");
 
+  let starHelperHtml = "";
+  if (isStar && selected === null && !state.finished) {
+    const hasAny = slots.some((x) => x !== null);
+    starHelperHtml = '<div class="star-helper">' +
+      '<span>★ 依次点击下方词块填入 4 个空位（全部填完自动校验；点已填词块可撤回）</span>' +
+      (hasAny ? '<button type="button" id="btn-clear-star">清空重排</button>' : '') +
+      '</div>';
+  }
+
   let explainHtml = "";
   if (selected !== null || state.reviewing) {
-    const ok = selected === q.answer;
+    const ok = isQuestionCorrect(q, state.index);
     const skipped = selected === null;
     const cls = skipped ? "answer-skipped" : (ok ? "answer-correct" : "answer-wrong");
     const title = skipped
       ? "这道题留下了空白 · 正确答案 " + String.fromCharCode(65 + q.answer)
-      : (ok ? "✨ 答对啦，就是这样！" : "💡 再靠近答案一点点（正确答案 " + String.fromCharCode(65 + q.answer) + "）");
+      : (ok ? "✨ 答对啦，就是这样！" : "💡 再靠近答案一点点（★ 正确答案 " + String.fromCharCode(65 + q.answer) + "）");
+    let orderHtml = "";
+    if (isStar && Array.isArray(q.starOrder)) {
+      const seq = q.starOrder.map((optIdx, sIdx) => (sIdx === starIdx ? "★ " : "") + esc(q.options[optIdx])).join(" → ");
+      orderHtml = '<div class="star-order-answer">完整正确排序：' + seq + '</div>';
+    }
     explainHtml = '<div class="answer-explanation ' + cls + '"><div>' +
       '<strong>' + title + '</strong>' +
+      orderHtml +
       '<p>' + esc(q.explain) + '</p>' +
       (q.translation ? '<p class="translation"><span>译</span>' + esc(q.translation) + '</p>' : '') +
       (q.tip ? '<p class="answer-tip">💡 ' + esc(q.tip) + '</p>' : '') +
@@ -381,8 +465,9 @@ function renderQuestion() {
       '<span>QUESTION <b>' + numStr + '</b><small>/ ' + totStr + '</small></span>' +
       '<span class="question-source">' + esc(q.source || "") + '</span>' +
     '</div>' +
-    '<h2 class="question-stem" lang="ja">' + renderStem(q.stem, q, selected) + '</h2>' +
+    '<h2 class="question-stem" lang="ja">' + renderStem(q.stem, q, selected, slots) + '</h2>' +
     '<p class="question-instruction">' + esc(q.instruction || "选出最适合填入空白处的一项") + '</p>' +
+    starHelperHtml +
     '<div class="question-options">' + optionsHtml + '</div>' +
     explainHtml +
     '<div class="question-navigation">' +
@@ -394,6 +479,11 @@ function renderQuestion() {
   card.querySelectorAll("[data-opt]").forEach((btn) => {
     btn.addEventListener("click", () => choose(Number(btn.getAttribute("data-opt"))));
   });
+  card.querySelectorAll("[data-slot]").forEach((btn) => {
+    btn.addEventListener("click", () => removeStarSlot(Number(btn.getAttribute("data-slot"))));
+  });
+  const clearBtn = document.getElementById("btn-clear-star");
+  if (clearBtn) clearBtn.addEventListener("click", clearStarSlots);
   document.getElementById("btn-prev").addEventListener("click", () => move(state.index - 1));
   document.getElementById("btn-next").addEventListener("click", () => {
     if (!isLast) move(state.index + 1);
@@ -405,7 +495,7 @@ function renderQuestion() {
 function renderResult() {
   const total = DRILL.questions.length;
   const answered = state.answers.filter((a) => a !== null).length;
-  const correct = DRILL.questions.filter((q, i) => state.answers[i] === q.answer).length;
+  const correct = DRILL.questions.filter((q, i) => isQuestionCorrect(q, i)).length;
   const percent = Math.round((correct / total) * 100);
   const offset = 408.4 * (1 - percent / 100);
   const headline = percent >= 80 ? "薄弱点已经明显加固啦！" : percent >= 50 ? "又读懂了一些，继续保持。" : "把错题拆开看清，就已经是进步。";
@@ -439,7 +529,44 @@ function renderResult() {
 
 function choose(opt) {
   if (state.finished || state.answers[state.index] !== null) return;
+  const q = DRILL.questions[state.index];
+  if (q.kind === "star-ordering") {
+    const slots = [...(state.starPlacements[state.index] || [null, null, null, null])];
+    const existing = slots.indexOf(opt);
+    if (existing !== -1) {
+      slots[existing] = null;
+    } else {
+      const emptyPos = slots.indexOf(null);
+      if (emptyPos === -1) return;
+      slots[emptyPos] = opt;
+    }
+    state.starPlacements[state.index] = slots;
+    if (slots.every((x) => x !== null)) {
+      const starIdx = q.starIndex ?? 2;
+      state.answers[state.index] = slots[starIdx];
+    }
+    saveState();
+    render();
+    return;
+  }
   state.answers[state.index] = opt;
+  saveState();
+  render();
+}
+
+function removeStarSlot(slotIdx) {
+  if (state.finished || state.answers[state.index] !== null) return;
+  const slots = [...(state.starPlacements[state.index] || [null, null, null, null])];
+  if (slots[slotIdx] === null) return;
+  slots[slotIdx] = null;
+  state.starPlacements[state.index] = slots;
+  saveState();
+  render();
+}
+
+function clearStarSlots() {
+  if (state.finished || state.answers[state.index] !== null) return;
+  state.starPlacements[state.index] = [null, null, null, null];
   saveState();
   render();
 }
@@ -462,14 +589,7 @@ function finish() {
 
 function restart() {
   closeModal();
-  state = {
-    answers: Array(DRILL.questions.length).fill(null),
-    index: 0,
-    startedAt: Date.now(),
-    finished: false,
-    durationSeconds: 0,
-    reviewing: false
-  };
+  state = freshState();
   saveState();
   render();
 }
@@ -525,7 +645,7 @@ function openMapModal() {
 function render() {
   const total = DRILL.questions.length;
   const answered = state.answers.filter((a) => a !== null).length;
-  const correct = DRILL.questions.filter((q, i) => state.answers[i] === q.answer).length;
+  const correct = DRILL.questions.filter((q, i) => isQuestionCorrect(q, i)).length;
 
   document.getElementById("answered-count").textContent = answered;
   document.getElementById("progress-fill").style.width = (answered / total * 100) + "%";

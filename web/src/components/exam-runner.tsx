@@ -780,7 +780,6 @@ function ExamSession({
 
   const hasPassage = !!current?.unit.passage;
   const selectedAns = current ? (draft.answers[current.question.key] ?? null) : null;
-  const revealFeedback = reviewing || (practiceInstantCheck && selectedAns !== null);
 
   // Filled cloze slots for current passage
   const clozeFilledSlots: Record<string, string | null> = {};
@@ -794,6 +793,9 @@ function ExamSession({
   const currentStarSlots = current?.group.kind === "star-ordering"
     ? (draft.starPlacements[current.question.key] ?? [null, null, null, null])
     : null;
+  const starAllFilled = currentStarSlots ? currentStarSlots.every((x) => x !== null) : true;
+  const starUsedKeyboardDirect = currentStarSlots ? (selectedAns !== null && currentStarSlots.every((x) => x === null)) : false;
+  const revealFeedback = reviewing || (practiceInstantCheck && selectedAns !== null && (starAllFilled || starUsedKeyboardDirect));
 
   return (
     <div className="exam-runner-page">

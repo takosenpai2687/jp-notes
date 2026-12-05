@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>N4 模考错题靶向特训 · N4 专项练习</title>
+<title>N4 模考错题靶向特训（全量整合版） · N4 专项练习</title>
 <style>
 :root {
   --fs-meta: 13px;
@@ -63,6 +63,18 @@ h1, h2, h3, p { margin: 0; }
 .stem-blank.filled { background: #eff9fd; border-radius: 6px 6px 0 0; border-bottom-style: solid; font-weight: 800; }
 .stem-underline { text-decoration: underline; text-decoration-color: #3196c4; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .stem-star { display: inline-grid; place-items: center; min-width: 30px; padding: 0 6px; margin: 0 2px; border-radius: 6px; background: #fff5dc; border: 1.5px solid #e7be5b; color: #b57c16; font-weight: 850; line-height: 1.5; }
+.star-slots-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; vertical-align: middle; margin: 2px 4px; }
+.star-slot { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 68px; min-height: 34px; padding: 2px 10px; border: 0; border-bottom: 2px dashed #79bddc; border-radius: 7px 7px 0 0; background: #f4fbff; color: #2b7ea7; font-size: 16px; font-weight: 750; }
+.star-slot.is-star { border-bottom-color: #d69d2c; background: #fff9e8; color: #a76f12; }
+.star-slot.is-filled { border-bottom-style: solid; background: #e8f6fd; }
+.star-slot.is-star.is-filled { background: #fff1cc; }
+.star-slot.is-correct { background: #e7f6ee !important; border-bottom-color: #55a480 !important; color: #2b7a5d !important; }
+.star-slot.is-wrong { background: #ffefeb !important; border-bottom-color: #d68877 !important; color: #9c5344 !important; }
+.star-helper { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 12px 0 14px; padding: 9px 12px; border-radius: 11px; background: #f4f9fd; border: 1px solid #e1eef6; color: #5b7e94; font-size: 12.5px; }
+.star-helper button { border: none; background: none; color: #178dc5; font-weight: 750; font-size: 12.5px; padding: 0; }
+.star-order-answer { margin-top: 10px; padding: 8px 11px; border-radius: 8px; background: #ffffffc4; color: #2f5b73; font-size: 13px; font-weight: 700; }
+.quiz-option.is-placed { border-color: #9ecfe5; background: #f2faff; }
+.quiz-option.is-star-picked { border-color: #e4ba5f; background: #fffaf0; }
 .question-instruction { color: #7c92a3; font-size: var(--fs-meta); margin: 14px 0 16px; }
 
 .question-options { display: flex; flex-direction: column; gap: 11px; }
@@ -234,21 +246,13 @@ kbd { background: #fff; border: 1px solid #e0ebf2; border-bottom-width: 2px; pad
 </div>
 
 <script>
-const DRILL = {"id":"n4-2026-12-05-mock-weakness","level":"N4","title":"N4 模考错题靶向特训","subtitle":"基于 2021-07 & 2024-07 全真模考错题生成 · 本地离线可交互练习","summary":["使役态（感情动词）：让某人高兴/吃惊/担心，对象用「を」，动词用使役态（よろこばせる、おどろかせる）。","补助动词与句型：「～てみたい（想试试）」「～ておく（提前准备）」「～ことにする（自己决定）」。","「まだ～ていません」表示当前尚未完成，不能用过去否定「ませんでした」；提请求用「～たいんですが」。","「～か～か 決める」中间不加「と/を」；「一日中」表示一整天；「～によると…そうだ」表示传闻依据。","★ 排序题先锁定「定语从句＋名词」与「缺点＋けど＋优点」骨架，再安排修饰语顺序。"],"questions":[{"stem":"テストで いい 点を 取って、両親を ＿＿＿。","instruction":"选出最适合填入空白处的一项","source":"2024-07 g-11 同类 · 使役态","options":["よろこんだ","よろこばせた","よろこべた","よろこばれた"],"answer":1,"explain":"让父母高兴要用使役态「よろこばせた」。「よろこんだ」是主语自己高兴，不能接「両親を」。","translation":"考试考了好成绩，让父母很高兴。","tip":"感情动词「喜ぶ・驚く・安心する」接「人を～」时，动词几乎都要变成使役态。"},{"stem":"きゅうに 大きな 声を 出して、友だちを ＿＿＿ しまった。","instruction":"选出最适合填入空白处的一项","source":"2024-07 g-11 同类 · 使役态","options":["おどろいて","おどろけて","おどろかれて","おどろかせて"],"answer":3,"explain":"「おどろく」是不及物自动词，不能直接接「友だちを」；表示“吓到朋友”须用使役态「おどろかせて」。","translation":"突然发出很大的声音，把朋友吓了一跳。","tip":"记住搭配：～に驚く（自己吃惊） vs ～を驚かせる（让别人吃惊）。"},{"stem":"健康のために、来月から 毎日 30分 歩く ＿＿＿。","instruction":"选出最适合填入空白处的一项","source":"2024-07 g-19 同类 · 决定句型","options":["ことに しました","て みました","て おきました","そうに なりました"],"answer":0,"explain":"「动词原形＋ことにする」表示自己决定做某事；其余三项接在「歩く」后均不符合接续规则。","translation":"为了健康，我决定从下个月起每天步行 30 分钟。","tip":"「ことにする」接原形/ない形；「てみる / ておく」必须接て形。"},{"stem":"おいしそうな ケーキですね。一つ ＿＿＿ です。","instruction":"选出最适合填入空白处的一项","source":"2021-07 g-21 同类 · 尝试愿望","options":["食べて みる","食べて みた","食べて みたい","食べて みる こと"],"answer":2,"explain":"表达“想吃吃看”，在「てみる」后接「たいです」构成「食べてみたいです」。1/2 不能直接加「です」，4 语义不自然。","translation":"看起来很好吃的蛋糕啊，好想尝一个试试。","tip":"想尝试做某事 = て形＋みたい（です）。"},{"stem":"A：「宿題は もう 終わりましたか。」\nB：「いいえ、まだ ＿＿＿。」","instruction":"选出最适合填入空白处的一项","source":"2021-07 g-10 同类 · まだ否定","options":["終わりませんでした","終わって いません","終わりました","終わるでしょう"],"answer":1,"explain":"回答“还没做完（当前仍未完成的状态）”用「まだ～ていません / ～ません」，不用过去否定「ませんでした」。","translation":"A：作业已经做完了吗？ B：不，还没做完。","tip":"「もう～ましたか」的否定回答固定模板：いいえ、まだ～ていません。"},{"stem":"A：「すみません、明日の 会議の 時間を 変更 ＿＿＿。」\nB：「はい、何時が よろしいですか。」","instruction":"选出最适合填入空白处的一项","source":"2021-07 g-13 同类 · 委婉请求","options":["しますか","したいんですか","したいんですが","しましたが"],"answer":2,"explain":"向对方提出“我想更改时间……”的请求，用「～たいんですが」；1/2 是在询问对方的意愿，4 是过去式。","translation":"A：不好意思，我想更改一下明天会议的时间。 B：好的，几点方便？","tip":"「～たいんですが」常用于开口拜托别人或预约、咨询。"},{"stem":"夏休みに 海へ 行くか 山へ 行く ＿＿＿、まだ 決めて いません。","instruction":"选出最适合填入空白处的一项","source":"2021-07 g-2 同类 · 选择从句","options":["を","と","が","か"],"answer":3,"explain":"「A か B か 決める」表示“决定是 A 还是 B”，第二个选择项后仍用「か」，不加「と」或「を」。","translation":"暑假是去海边还是去山上，还没有决定。","tip":"并列二选一嵌入句中：～か～か＋決める / わからない。"},{"stem":"天気予報 ＿＿＿、明日の 午後は 強い 風が 吹くそうです。","instruction":"选出最适合填入空白处的一项","source":"2024-07 g-4 同类 · 传闻依据","options":["によると","について","にとって","をとおして"],"answer":0,"explain":"句尾有传闻「～そうです」，前面用「～によると（根据…）」引出消息来源；「について」意为“关于”。","translation":"据天气预报说，明天下午会刮大风。","tip":"黄金搭配：～によると、～そうだ / ～とのことだ。"},{"stem":"駅へ 行く ＿＿＿、古い 友だちに 会いました。","instruction":"选出最适合填入空白处的一项","source":"2024-07 g-7 同类 · 途中表达","options":["あいだに","とちゅうで","まわりに","うしろで"],"answer":1,"explain":"「动词原形＋とちゅうで」表示“在去…的路上/中途”；「あいだに」前需接「ている」表持续时段。","translation":"在去车站的路上，遇到了老朋友。","tip":"行く途中で / 帰る途中で 是 N4 高频固定搭配。"},{"stem":"きのうは 雨が 降って いたので、一日 ＿＿＿ 部屋で 映画を 見て いました。","instruction":"选出最适合填入空白处的一项","source":"2021-07 g-7 同类 · 时间范围","options":["しか","ごろ","中（じゅう）","間（あいだ）"],"answer":2,"explain":"「一日中（いちにちじゅう）」表示“一整天”；「しか」需配否定，「一日間」不自然。","translation":"昨天一直在下雨，所以一整天都在房间里看电影。","tip":"「时间＋中（じゅう）」表整个时间段（一年中、一晩中）。"},{"stem":"弟は 最近、父が ＿ ＿ ★ ＿ なりました。","instruction":"选出填入 ★ 位置最恰当的一项","source":"2024-07 g-17 同类 · ★ 排列组合","options":["ように","乗って いる","自転車に","乗りたがる"],"answer":3,"explain":"正确语序：父が [乗っている] [自転車に] [★乗りたがる] [ように] なりました。","translation":"弟弟最近变得很想骑爸爸骑的那辆自行车。","tip":"先找定语「父が乗っている」修饰「自転車」，再接「に＋乗りたがる＋ようになる」。"},{"stem":"この アパートは 駅から ＿ ＿ ★ ＿ 部屋です。","instruction":"选出填入 ★ 位置最恰当的一项","source":"2021-07 g-16 同类 · ★ 排列组合","options":["安くて","遠い","いい","けど"],"answer":0,"explain":"正确语序：駅から [遠い] [けど] [★安くて] [いい] 部屋です（先让步“虽然远”，再接“但是便宜又好”）。","translation":"这套公寓虽然离车站远，但又便宜又好。","tip":"「缺点＋けど＋优点＋名词」是 N4 排序常见结构。"},{"stem":"この 本は [[u:二度]] 読みました。","instruction":"选出画线部分汉字的正确读音","source":"2024-07 v-5 同类 · 汉字读音","options":["にど","にどう","ふたど","にとう"],"answer":0,"explain":"「度」作次数讲读短音「ど」，「二度」读作「にど」（同「一度＝いちど」）。","translation":"这本书我读了两遍。","tip":"注意区分短音「いちど・にど」与「どうぞ・どう」。"},{"stem":"人数が １人 ＿＿＿、試合を 始める ことが できません。","instruction":"选出最适合填入空白处的一项","source":"2024-07 v-19 同类 · 词汇搭配","options":["すぎて","たりなくて","つづいて","くらべて"],"answer":1,"explain":"「人数が 足りない」表示“人数不够”；「すぎる（超过）」「つづく（继续）」「くらべる（比较）」均不合句意。","translation":"因为差 1 个人（人数不够），没法开始比赛。","tip":"「時間が足りない / お金が足りない / 人数が足りない」都是高频搭配。"}]};
+const DRILL = {"id":"n4-2026-12-05-mock-weakness-v3","level":"N4","title":"N4 模考错题靶向特训（全量整合版）","subtitle":"整合 N4 2018 + 2021-07（含词汇最低分）+ 2024-07 错题 · 本地离线可交互练习","summary":["使役态（感情动词）：让某人高兴/吃惊/担心，对象用「を」，动词用使役态（よろこばせる、おどろかせる）。","补助动词与句型：「～てみたい（想试试）」「～ておく（提前准备）」「～ことにする（自己决定）」「～のに（花费时间）」。","「まだ～ていません」表示当前尚未完成；提请求用「～たいんですが」；「だれでも」表任何人；「どうやって」询问方法。","「～か～か 決める」中间不加「と/を」；「一日中」表示一整天；「～によると…そうだ」表示传闻依据。","★ 排序题：先锁定「定语从句＋名词」「缺点＋けど＋优点」以及「～たことがないので＋ぜひ～たい」骨架。","词汇与读音：留意汉字长短音与清浊音（急行 きゅうこう、反対 はんたい、二度 にど、禁止 きんし），以及「足りる・故障・工事・見学・誘う」的搭配。"],"questions":[{"stem":"テストで いい 点を 取って、両親を ＿＿＿。","instruction":"选出最适合填入空白处的一项","source":"2024-07 g-11 同类 · 使役态","options":["よろこんだ","よろこばせた","よろこべた","よろこばれた"],"answer":1,"explain":"让父母高兴要用使役态「よろこばせた」。「よろこんだ」是主语自己高兴，不能接「両親を」。","translation":"考试考了好成绩，让父母很高兴。","tip":"感情动词「喜ぶ・驚く・安心する」接「人を～」时，动词几乎都要变成使役态。"},{"stem":"きゅうに 大きな 声を 出して、友だちを ＿＿＿ しまった。","instruction":"选出最适合填入空白处的一项","source":"2024-07 g-11 同类 · 使役态","options":["おどろいて","おどろけて","おどろかれて","おどろかせて"],"answer":3,"explain":"「おどろく」是不及物自动词，不能直接接「友だちを」；表示“吓到朋友”须用使役态「おどろかせて」。","translation":"突然发出很大的声音，把朋友吓了一跳。","tip":"记住搭配：～に驚く（自己吃惊） vs ～を驚かせる（让别人吃惊）。"},{"stem":"健康のために、来月から 毎日 30分 歩く ＿＿＿。","instruction":"选出最适合填入空白处的一项","source":"2024-07 g-19 同类 · 决定句型","options":["ことに しました","て みました","て おきました","そうに なりました"],"answer":0,"explain":"「动词原形＋ことにする」表示自己决定做某事；其余三项接在「歩く」后均不符合接续规则。","translation":"为了健康，我决定从下个月起每天步行 30 分钟。","tip":"「ことにする」接原形/ない形；「てみる / ておく」必须接て形。"},{"stem":"おいしそうな ケーキですね。一つ ＿＿＿ です。","instruction":"选出最适合填入空白处的一项","source":"2021-07 g-21 同类 · 尝试愿望","options":["食べて みる","食べて みた","食べて みたい","食べて みる こと"],"answer":2,"explain":"表达“想吃吃看”，在「てみる」后接「たいです」构成「食べてみたいです」。1/2 不能直接加「です」，4 语义不自然。","translation":"看起来很好吃的蛋糕啊，好想尝一个试试。","tip":"想尝试做某事 = て形＋みたい（です）。"},{"stem":"A：「宿題は もう 終わりましたか。」\nB：「いいえ、まだ ＿＿＿。」","instruction":"选出最适合填入空白处的一项","source":"2021-07 g-10 同类 · まだ否定","options":["終わりませんでした","終わって いません","終わりました","終わるでしょう"],"answer":1,"explain":"回答“还没做完（当前仍未完成的状态）”用「まだ～ていません / ～ません」，不用过去否定「ませんでした」。","translation":"A：作业已经做完了吗？ B：不，还没做完。","tip":"「もう～ましたか」的否定回答固定模板：いいえ、まだ～ていません。"},{"stem":"A：「すみません、明日の 会議の 時間を 変更 ＿＿＿。」\nB：「はい、何時が よろしいですか。」","instruction":"选出最适合填入空白处的一项","source":"2021-07 g-13 同类 · 委婉请求","options":["しますか","したいんですか","したいんですが","しましたが"],"answer":2,"explain":"向对方提出“我想更改时间……”的请求，用「～たいんですが」；1/2 是在询问对方的意愿，4 是过去式。","translation":"A：不好意思，我想更改一下明天会议的时间。 B：好的，几点方便？","tip":"「～たいんですが」常用于开口拜托别人或预约、咨询。"},{"stem":"夏休みに 海へ 行くか 山へ 行く ＿＿＿、まだ 決めて いません。","instruction":"选出最适合填入空白处的一项","source":"2021-07 g-2 同类 · 选择从句","options":["を","と","が","か"],"answer":3,"explain":"「A か B か 決める」表示“决定是 A 还是 B”，第二个选择项后仍用「か」，不加「と」或「を」。","translation":"暑假是去海边还是去山上，还没有决定。","tip":"并列二选一嵌入句中：～か～か＋決める / わからない。"},{"stem":"天気予報 ＿＿＿、明日の 午後は 強い 風が 吹くそうです。","instruction":"选出最适合填入空白处的一项","source":"2024-07 g-4 同类 · 传闻依据","options":["によると","について","にとって","をとおして"],"answer":0,"explain":"句尾有传闻「～そうです」，前面用「～によると（根据…）」引出消息来源；「について」意为“关于”。","translation":"据天气预报说，明天下午会刮大风。","tip":"黄金搭配：～によると、～そうだ / ～とのことだ。"},{"stem":"駅へ 行く ＿＿＿、古い 友だちに 会いました。","instruction":"选出最适合填入空白处的一项","source":"2024-07 g-7 同类 · 途中表达","options":["あいだに","とちゅうで","まわりに","うしろで"],"answer":1,"explain":"「动词原形＋とちゅうで」表示“在去…的路上/中途”；「あいだに」前需接「ている」表持续时段。","translation":"在去车站的路上，遇到了老朋友。","tip":"行く途中で / 帰る途中で 是 N4 高频固定搭配。"},{"stem":"きのうは 雨が 降って いたので、一日 ＿＿＿ 部屋で 映画を 見て いました。","instruction":"选出最适合填入空白处的一项","source":"2021-07 g-7 同类 · 时间范围","options":["しか","ごろ","中（じゅう）","間（あいだ）"],"answer":2,"explain":"「一日中（いちにちじゅう）」表示“一整天”；「しか」需配否定，「一日間」不自然。","translation":"昨天一直在下雨，所以一整天都在房间里看电影。","tip":"「时间＋中（じゅう）」表整个时间段（一年中、一晩中）。"},{"kind":"star-ordering","starIndex":2,"starOrder":[1,2,3,0],"stem":"弟は 最近、父が ＿ ＿ ★ ＿ なりました。","instruction":"按顺序点击下方 4 个词块填入横线（全部填完后自动校验）","source":"2024-07 g-17 同类 · ★ 排列组合","options":["ように","乗って いる","自転車に","乗りたがる"],"answer":3,"explain":"正确语序：父が [乗っている] [自転車に] [★乗りたがる] [ように] なりました。","translation":"弟弟最近变得很想骑爸爸骑的那辆自行车。","tip":"先找定语「父が乗っている」修饰「自転車」，再接「に＋乗りたがる＋ようになる」。"},{"kind":"star-ordering","starIndex":2,"starOrder":[1,3,0,2],"stem":"この アパートは 駅から ＿ ＿ ★ ＿ 部屋です。","instruction":"按顺序点击下方 4 个词块填入横线（全部填完后自动校验）","source":"2021-07 g-16 同类 · ★ 排列组合","options":["安くて","遠い","いい","けど"],"answer":0,"explain":"正确语序：駅から [遠い] [けど] [★安くて] [いい] 部屋です（先让步“虽然远”，再接“但是便宜又好”）。","translation":"这套公寓虽然离车站远，但又便宜又好。","tip":"「缺点＋けど＋优点＋名词」是 N4 排序常见结构。"},{"stem":"この 本は [[u:二度]] 読みました。","instruction":"选出画线部分汉字的正确读音","source":"2024-07 v-5 同类 · 汉字读音","options":["にど","にどう","ふたど","にとう"],"answer":0,"explain":"「度」作次数讲读短音「ど」，「二度」读作「にど」（同「一度＝いちど」）。","translation":"这本书我读了两遍。","tip":"注意区分短音「いちど・にど」与「どうぞ・どう」。"},{"stem":"人数が １人 ＿＿＿、試合を 始める ことが できません。","instruction":"选出最适合填入空白处的一项","source":"2024-07 v-19 同类 · 词汇搭配","options":["すぎて","たりなくて","つづいて","くらべて"],"answer":1,"explain":"「人数が 足りない」表示“人数不够”；「すぎる（超过）」「つづく（继续）」「くらべる（比较）」均不合句意。","translation":"因为差 1 个人（人数不够），没法开始比赛。","tip":"「時間が足りない / お金が足りない / 人数が足りない」都是高频搭配。"},{"stem":"この 図書館は ＿＿＿ 利用できますが、カードが 必要です。","instruction":"选出最适合填入空白处的一项","source":"2018 gr-6 同类 · 疑问词＋でも","options":["だれを","だれに","だれでも","だれが"],"answer":2,"explain":"「だれでも」表示“无论谁都（可以）”；其余三项在此句中均无法表达“任何人”的含义。","translation":"这个图书馆谁都可以使用，但需要借书证。","tip":"疑问词＋でも＋肯定句 = 全部肯定（いつでも、どこでも、だれでも）。"},{"stem":"A：「駅まで いつも ＿＿＿ 行きますか。」\nB：「バスに 乗って 行くことが 多いです。」","instruction":"选出最适合填入空白处的一项","source":"2018 gr-7 同类 · 询问方法","options":["どの","どのぐらい","どういう","どうやって"],"answer":3,"explain":"回答是“经常坐公交车去”，说明问的是“怎么去/用什么方法去”，用「どうやって」。「どの」「どういう」后须接名词，「どのぐらい」问时长或数量。","translation":"A：你平时怎么去车站？ B：经常坐公交车去。","tip":"问方式/做法用「どうやって」，问交通工具也可以用「何で」。"},{"stem":"家から 会社まで ＿＿＿ 1時間 かかります。","instruction":"选出最适合填入空白处的一项","source":"2018 gr-12 同类 · ～のに（花费）","options":["行くのに","行くか どうか","行ったり","行った まま"],"answer":0,"explain":"「动词原形＋のに＋时间/金钱＋かかる」表示“做某事花费多少时间/金钱”。其余三项均不能接「1時間かかります」。","translation":"从家到公司需要花 1 个小时。","tip":"「～のに かかる / 使う / 必要だ」是 N4 形式体言「の」的高频考点。"},{"kind":"star-ordering","starIndex":2,"starOrder":[2,1,0,3],"stem":"去年まで 本屋が あった ＿ ＿ ★ ＿ おいしいです。","instruction":"按顺序点击下方 4 个词块填入横线（全部填完后自动校验）","source":"2018 gr-16 同类 · ★ 双重定语排序","options":["パン屋は","できた","場所に","カレーパンが"],"answer":0,"explain":"正确语序：去年まで 本屋が あった [場所に] [できた] [★パン屋は] [カレーパンが] おいしいです。","translation":"在去年为止还是书店的那个地方新开的面包店，咖喱面包很好吃。","tip":"先用「場所に」承接前面的「あった」，再用「できた＋パン屋は」构成大主语。"},{"kind":"star-ordering","starIndex":2,"starOrder":[0,2,1,3],"stem":"A：「来週、京都へ 行きませんか。」\nB：「いいですね。＿ ＿ ★ ＿ です。」","instruction":"按顺序点击下方 4 个词块填入横线（全部填完后自动校验）","source":"2018 gr-20 同类 · ★ 原因与愿望","options":["行った","ので","ことが ない","ぜひ 行きたい"],"answer":1,"explain":"正确语序：[行った] [ことが ない] [★ので] [ぜひ 行きたい] です。","translation":"A：下周去京都吗？ B：好啊。因为没去过，所以非常想去。","tip":"先拼出「行ったことがない（没去过）」，再用「ので」引出后面的「ぜひ行きたい」。"},{"stem":"図書館では 食べ物を 食べることは [[u:禁止]]です。","instruction":"选出画线部分汉字的正确读音","source":"2018 v-7/v-9 同类 · 清浊与长短音","options":["きんしい","きんじ","ぎんし","きんし"],"answer":3,"explain":"「禁止」读作清音短音「きんし」，注意不要误读为浊音「きんじ」或长音「きんしい」。","translation":"图书馆里禁止吃东西。","tip":"N4 常考清浊音与长短音辨析：急行（きゅうこう）、反対（はんたい）、禁止（きんし）。"}]};
 const STORAGE_KEY = "tako-jp:local-drill:" + DRILL.id;
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed.answers) && parsed.answers.length === DRILL.questions.length) {
-        return parsed;
-      }
-    }
-  } catch {}
+function freshState() {
   return {
     answers: Array(DRILL.questions.length).fill(null),
+    starPlacements: DRILL.questions.map(() => [null, null, null, null]),
     index: 0,
     startedAt: Date.now(),
     finished: false,
@@ -257,9 +261,37 @@ function loadState() {
   };
 }
 
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.answers) && parsed.answers.length === DRILL.questions.length) {
+        if (!Array.isArray(parsed.starPlacements) || parsed.starPlacements.length !== DRILL.questions.length) {
+          parsed.starPlacements = DRILL.questions.map(() => [null, null, null, null]);
+        }
+        return parsed;
+      }
+    }
+  } catch {}
+  return freshState();
+}
+
 let state = loadState();
 function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+function isQuestionCorrect(q, i) {
+  const a = state.answers[i];
+  if (a === null) return false;
+  if (q.kind === "star-ordering" && Array.isArray(q.starOrder)) {
+    const slots = state.starPlacements[i] || [null, null, null, null];
+    if (slots.every((x) => x !== null)) {
+      return q.starOrder.every((optIdx, slotIdx) => slots[slotIdx] === optIdx);
+    }
+  }
+  return a === q.answer;
 }
 
 function fmtTime(sec) {
@@ -276,9 +308,38 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
-function renderStem(stem, q, selected) {
+function renderStarSlotsHtml(q, slots, selected) {
+  const starIdx = q.starIndex ?? 2;
+  const locked = selected !== null || state.finished;
+  let out = '<span class="star-slots-inline">';
+  for (let s = 0; s < 4; s++) {
+    const placedOpt = slots[s];
+    const isStar = s === starIdx;
+    const isFilled = placedOpt !== null;
+    let stateCls = "";
+    if (selected !== null && Array.isArray(q.starOrder)) {
+      stateCls = placedOpt === q.starOrder[s] ? " is-correct" : " is-wrong";
+    }
+    const label = isFilled ? esc(q.options[placedOpt]) : (isStar ? "★" : "　");
+    out += '<button type="button" class="star-slot' +
+      (isStar ? " is-star" : "") +
+      (isFilled ? " is-filled" : "") +
+      stateCls +
+      '" data-slot="' + s + '"' + (locked || !isFilled ? " disabled" : "") + '>' +
+      (isStar && isFilled ? "★ " : "") + label +
+      '</button>';
+  }
+  out += '</span>';
+  return out;
+}
+
+function renderStem(stem, q, selected, slots) {
   let html = esc(stem);
   html = html.replace(/\[\[u:(.*?)\]\]/g, '<span class="stem-underline">$1</span>');
+  if (q.kind === "star-ordering") {
+    html = html.replace(/＿\s*＿\s*★\s*＿/, () => renderStarSlotsHtml(q, slots, selected));
+    return html;
+  }
   html = html.replace(/★/g, '<span class="stem-star">★</span>');
   html = html.replace(/（　+）|＿+/g, () => {
     if (selected !== null) {
@@ -302,7 +363,7 @@ function renderHeader() {
 function renderMap(targetEl) {
   targetEl.innerHTML = DRILL.questions.map((q, i) => {
     const a = state.answers[i];
-    const cls = a === null ? "unanswered" : (a === q.answer ? "correct" : "wrong");
+    const cls = a === null ? "unanswered" : (isQuestionCorrect(q, i) ? "correct" : "wrong");
     const cur = i === state.index ? " current" : "";
     return '<button type="button" class="question-dot ' + cls + cur + '" data-jump="' + i + '">' + (i + 1) + '</button>';
   }).join("");
@@ -319,6 +380,9 @@ function renderMap(targetEl) {
 function renderQuestion() {
   const q = DRILL.questions[state.index];
   const selected = state.answers[state.index];
+  const slots = state.starPlacements[state.index] || [null, null, null, null];
+  const isStar = q.kind === "star-ordering";
+  const starIdx = q.starIndex ?? 2;
   const card = document.getElementById("question-card");
   const numStr = String(state.index + 1).padStart(2, "0");
   const totStr = String(DRILL.questions.length).padStart(2, "0");
@@ -326,9 +390,14 @@ function renderQuestion() {
   let optionsHtml = q.options.map((opt, pos) => {
     const isCorrect = selected !== null && pos === q.answer;
     const isWrong = selected === pos && pos !== q.answer;
-    const cls = (isCorrect ? " option-correct" : "") + (isWrong ? " option-wrong" : "");
+    const placedSlot = isStar ? slots.indexOf(pos) : -1;
+    const isInStarSlot = isStar && placedSlot === starIdx;
+    const cls = (isCorrect ? " option-correct" : "") +
+      (isWrong ? " option-wrong" : "") +
+      (placedSlot !== -1 ? " is-placed" : "") +
+      (isInStarSlot ? " is-star-picked" : "");
     const keyChar = String.fromCharCode(65 + pos);
-    const badge = isCorrect ? "✓" : isWrong ? "✕" : String(pos + 1);
+    const badge = isCorrect ? "✓" : isWrong ? "✕" : (isInStarSlot ? "★" : placedSlot !== -1 ? ("槽" + (placedSlot + 1)) : String(pos + 1));
     const disabled = (selected !== null || state.finished) ? " disabled" : "";
     return '<button type="button" class="quiz-option' + cls + '" data-opt="' + pos + '"' + disabled + '>' +
       '<span class="option-key">' + keyChar + '</span>' +
@@ -337,16 +406,31 @@ function renderQuestion() {
       '</button>';
   }).join("");
 
+  let starHelperHtml = "";
+  if (isStar && selected === null && !state.finished) {
+    const hasAny = slots.some((x) => x !== null);
+    starHelperHtml = '<div class="star-helper">' +
+      '<span>★ 依次点击下方词块填入 4 个空位（全部填完自动校验；点已填词块可撤回）</span>' +
+      (hasAny ? '<button type="button" id="btn-clear-star">清空重排</button>' : '') +
+      '</div>';
+  }
+
   let explainHtml = "";
   if (selected !== null || state.reviewing) {
-    const ok = selected === q.answer;
+    const ok = isQuestionCorrect(q, state.index);
     const skipped = selected === null;
     const cls = skipped ? "answer-skipped" : (ok ? "answer-correct" : "answer-wrong");
     const title = skipped
       ? "这道题留下了空白 · 正确答案 " + String.fromCharCode(65 + q.answer)
-      : (ok ? "✨ 答对啦，就是这样！" : "💡 再靠近答案一点点（正确答案 " + String.fromCharCode(65 + q.answer) + "）");
+      : (ok ? "✨ 答对啦，就是这样！" : "💡 再靠近答案一点点（★ 正确答案 " + String.fromCharCode(65 + q.answer) + "）");
+    let orderHtml = "";
+    if (isStar && Array.isArray(q.starOrder)) {
+      const seq = q.starOrder.map((optIdx, sIdx) => (sIdx === starIdx ? "★ " : "") + esc(q.options[optIdx])).join(" → ");
+      orderHtml = '<div class="star-order-answer">完整正确排序：' + seq + '</div>';
+    }
     explainHtml = '<div class="answer-explanation ' + cls + '"><div>' +
       '<strong>' + title + '</strong>' +
+      orderHtml +
       '<p>' + esc(q.explain) + '</p>' +
       (q.translation ? '<p class="translation"><span>译</span>' + esc(q.translation) + '</p>' : '') +
       (q.tip ? '<p class="answer-tip">💡 ' + esc(q.tip) + '</p>' : '') +
@@ -361,8 +445,9 @@ function renderQuestion() {
       '<span>QUESTION <b>' + numStr + '</b><small>/ ' + totStr + '</small></span>' +
       '<span class="question-source">' + esc(q.source || "") + '</span>' +
     '</div>' +
-    '<h2 class="question-stem" lang="ja">' + renderStem(q.stem, q, selected) + '</h2>' +
+    '<h2 class="question-stem" lang="ja">' + renderStem(q.stem, q, selected, slots) + '</h2>' +
     '<p class="question-instruction">' + esc(q.instruction || "选出最适合填入空白处的一项") + '</p>' +
+    starHelperHtml +
     '<div class="question-options">' + optionsHtml + '</div>' +
     explainHtml +
     '<div class="question-navigation">' +
@@ -374,6 +459,11 @@ function renderQuestion() {
   card.querySelectorAll("[data-opt]").forEach((btn) => {
     btn.addEventListener("click", () => choose(Number(btn.getAttribute("data-opt"))));
   });
+  card.querySelectorAll("[data-slot]").forEach((btn) => {
+    btn.addEventListener("click", () => removeStarSlot(Number(btn.getAttribute("data-slot"))));
+  });
+  const clearBtn = document.getElementById("btn-clear-star");
+  if (clearBtn) clearBtn.addEventListener("click", clearStarSlots);
   document.getElementById("btn-prev").addEventListener("click", () => move(state.index - 1));
   document.getElementById("btn-next").addEventListener("click", () => {
     if (!isLast) move(state.index + 1);
@@ -385,7 +475,7 @@ function renderQuestion() {
 function renderResult() {
   const total = DRILL.questions.length;
   const answered = state.answers.filter((a) => a !== null).length;
-  const correct = DRILL.questions.filter((q, i) => state.answers[i] === q.answer).length;
+  const correct = DRILL.questions.filter((q, i) => isQuestionCorrect(q, i)).length;
   const percent = Math.round((correct / total) * 100);
   const offset = 408.4 * (1 - percent / 100);
   const headline = percent >= 80 ? "薄弱点已经明显加固啦！" : percent >= 50 ? "又读懂了一些，继续保持。" : "把错题拆开看清，就已经是进步。";
@@ -419,7 +509,44 @@ function renderResult() {
 
 function choose(opt) {
   if (state.finished || state.answers[state.index] !== null) return;
+  const q = DRILL.questions[state.index];
+  if (q.kind === "star-ordering") {
+    const slots = [...(state.starPlacements[state.index] || [null, null, null, null])];
+    const existing = slots.indexOf(opt);
+    if (existing !== -1) {
+      slots[existing] = null;
+    } else {
+      const emptyPos = slots.indexOf(null);
+      if (emptyPos === -1) return;
+      slots[emptyPos] = opt;
+    }
+    state.starPlacements[state.index] = slots;
+    if (slots.every((x) => x !== null)) {
+      const starIdx = q.starIndex ?? 2;
+      state.answers[state.index] = slots[starIdx];
+    }
+    saveState();
+    render();
+    return;
+  }
   state.answers[state.index] = opt;
+  saveState();
+  render();
+}
+
+function removeStarSlot(slotIdx) {
+  if (state.finished || state.answers[state.index] !== null) return;
+  const slots = [...(state.starPlacements[state.index] || [null, null, null, null])];
+  if (slots[slotIdx] === null) return;
+  slots[slotIdx] = null;
+  state.starPlacements[state.index] = slots;
+  saveState();
+  render();
+}
+
+function clearStarSlots() {
+  if (state.finished || state.answers[state.index] !== null) return;
+  state.starPlacements[state.index] = [null, null, null, null];
   saveState();
   render();
 }
@@ -442,14 +569,7 @@ function finish() {
 
 function restart() {
   closeModal();
-  state = {
-    answers: Array(DRILL.questions.length).fill(null),
-    index: 0,
-    startedAt: Date.now(),
-    finished: false,
-    durationSeconds: 0,
-    reviewing: false
-  };
+  state = freshState();
   saveState();
   render();
 }
@@ -505,7 +625,7 @@ function openMapModal() {
 function render() {
   const total = DRILL.questions.length;
   const answered = state.answers.filter((a) => a !== null).length;
-  const correct = DRILL.questions.filter((q, i) => state.answers[i] === q.answer).length;
+  const correct = DRILL.questions.filter((q, i) => isQuestionCorrect(q, i)).length;
 
   document.getElementById("answered-count").textContent = answered;
   document.getElementById("progress-fill").style.width = (answered / total * 100) + "%";
