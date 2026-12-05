@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import {
   BookOpen, ChevronRight, ChevronsDownUp, ChevronsUpDown,
   Minus, Plus, RotateCcw, Search, Sparkles, X,
@@ -407,7 +408,33 @@ export function N4GrammarMindMap({ notes }: { notes: NoteSummary[] }) {
   const [activeBranch, setActiveBranch] = useState<BranchTheme | "all">("all");
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
-  const [zoom, setZoom] = useState(95);
+  const [zoom, setZoom] = useState(85);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{ active: boolean; startX: number; scrollLeft: number }>({
+    active: false,
+    startX: 0,
+    scrollLeft: 0,
+  });
+  const [dragging, setDragging] = useState(false);
+
+  function handleCanvasMouseDown(e: ReactMouseEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement).closest("button, a, input")) return;
+    const vp = viewportRef.current;
+    if (!vp) return;
+    dragRef.current = { active: true, startX: e.clientX, scrollLeft: vp.scrollLeft };
+    setDragging(true);
+  }
+
+  function handleCanvasMouseMove(e: ReactMouseEvent<HTMLDivElement>) {
+    if (!dragRef.current.active || !viewportRef.current) return;
+    viewportRef.current.scrollLeft = dragRef.current.scrollLeft - (e.clientX - dragRef.current.startX);
+  }
+
+  function handleCanvasMouseUp() {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    setDragging(false);
+  }
 
   const noteIdByFilename = useMemo(() => {
     const map = new Map<string, string>();
@@ -566,8 +593,8 @@ export function N4GrammarMindMap({ notes }: { notes: NoteSummary[] }) {
             <button
               type="button"
               className="mm-icon-btn"
-              onClick={() => setZoom((z) => Math.max(70, z - 10))}
-              disabled={zoom <= 70}
+              onClick={() => setZoom((z) => Math.max(55, z - 10))}
+              disabled={zoom <= 55}
               aria-label="缩小导图"
               title="缩小"
             >
@@ -576,10 +603,10 @@ export function N4GrammarMindMap({ notes }: { notes: NoteSummary[] }) {
             <button
               type="button"
               className="mm-zoom-readout"
-              onClick={() => setZoom(100)}
+              onClick={() => setZoom(85)}
               title="重置缩放"
             >
-              {zoom === 100 ? "100%" : <>{zoom}% <RotateCcw size={10} /></>}
+              {zoom === 85 ? "85%" : <>{zoom}% <RotateCcw size={10} /></>}
             </button>
             <button
               type="button"
@@ -595,7 +622,17 @@ export function N4GrammarMindMap({ notes }: { notes: NoteSummary[] }) {
         </div>
       </div>
 
-      <div className="mm-canvas-viewport" tabIndex={0} role="region" aria-label="思维导图画布">
+      <div
+        ref={viewportRef}
+        className={`mm-canvas-viewport${dragging ? " is-dragging" : ""}`}
+        tabIndex={0}
+        role="region"
+        aria-label="思维导图画布"
+        onMouseDown={handleCanvasMouseDown}
+        onMouseMove={handleCanvasMouseMove}
+        onMouseUp={handleCanvasMouseUp}
+        onMouseLeave={handleCanvasMouseUp}
+      >
         {visibleBranches.length === 0 ? (
           <div className="mm-empty">
             <p>没有找到包含「{query}」的 N4 语法节点。</p>

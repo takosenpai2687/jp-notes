@@ -3001,8 +3001,10 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
   background-color: #fbfdff;
   background-image: radial-gradient(#d8e7f2 1px, transparent 1px);
   background-size: 20px 20px;
-  padding: 26px 24px;
+  padding: 22px 18px;
+  cursor: grab;
 }
+.mm-canvas-viewport.is-dragging { cursor: grabbing; user-select: none; }
 .mm-canvas { min-width: max-content; }
 .mm-empty {
   text-align: center; padding: 40px 20px; color: #648091; font-size: 14px;
