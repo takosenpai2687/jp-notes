@@ -401,13 +401,13 @@ function subtreeMatches(node: MindMapNode, query: string): boolean {
   return Boolean(node.children?.some((child) => subtreeMatches(child, query)));
 }
 
-const DEFAULT_COLLAPSED = collectIds(N4_MINDMAP_DATA, 3);
+const OVERVIEW_COLLAPSED = collectIds(N4_MINDMAP_DATA, 3);
 
 export function N4GrammarMindMap({ notes }: { notes: NoteSummary[] }) {
   const [activeBranch, setActiveBranch] = useState<BranchTheme | "all">("all");
   const [query, setQuery] = useState("");
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(DEFAULT_COLLAPSED));
-  const [zoom, setZoom] = useState(100);
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const [zoom, setZoom] = useState(95);
 
   const noteIdByFilename = useMemo(() => {
     const map = new Map<string, string>();
@@ -444,7 +444,7 @@ export function N4GrammarMindMap({ notes }: { notes: NoteSummary[] }) {
   }
 
   function collapseToOverview() {
-    setCollapsed(new Set(DEFAULT_COLLAPSED));
+    setCollapsed(new Set(OVERVIEW_COLLAPSED));
   }
 
   function renderBranch(node: MindMapNode, theme: BranchTheme, depth: number) {

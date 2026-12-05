@@ -3023,17 +3023,17 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 .mm-root-node span { font-size: .72em; opacity: .78; margin-top: 3px; letter-spacing: .04em; }
 
 .mm-branches, .mm-children {
-  list-style: none; margin: 0; padding: 0 0 0 1.8em;
+  list-style: none; margin: 0; padding: 0 0 0 1.55em;
   display: flex; flex-direction: column; position: relative;
 }
 /* Horizontal connector from parent node to vertical branch spine */
 .mm-branches::before, .mm-children::before {
   content: ""; position: absolute; left: 0; top: 50%;
-  width: .9em; height: 2px; background: var(--mm-line, #c7d9e6);
+  width: .8em; height: 2px; background: var(--mm-line, #c7d9e6);
 }
 .mm-branches::before { background: #9db7ca; }
 
-.mm-item { position: relative; padding: .26em 0 .26em .9em; display: flex; align-items: center; }
+.mm-item { position: relative; padding: .16em 0 .16em .8em; display: flex; align-items: center; }
 /* Vertical spine + horizontal arm into each child */
 .mm-item::before {
   content: ""; position: absolute; left: 0; top: 0; bottom: 0;
@@ -3041,7 +3041,7 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 }
 .mm-item::after {
   content: ""; position: absolute; left: 0; top: 50%;
-  width: .9em; height: 2px; background: var(--mm-line, #c7d9e6);
+  width: .8em; height: 2px; background: var(--mm-line, #c7d9e6);
 }
 .mm-item:first-child::before { top: 50%; border-top-left-radius: 4px; }
 .mm-item:last-child::before { bottom: 50%; border-bottom-left-radius: 4px; }
