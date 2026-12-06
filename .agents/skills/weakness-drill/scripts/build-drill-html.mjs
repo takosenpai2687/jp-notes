@@ -371,7 +371,7 @@ function renderStem(stem, q, selected, slots) {
 }
 
 function renderHeader() {
-  document.getElementById("drill-eyebrow").textContent = DRILL.level + " · 错题靶向特训";
+  document.getElementById("drill-eyebrow").textContent = DRILL.eyebrow || (DRILL.level + " · 错题靶向特训");
   document.getElementById("drill-title").innerHTML = esc(DRILL.title) + "<span>" + esc(DRILL.questions.length + " 题") + "</span>";
   document.getElementById("drill-subtitle").textContent = DRILL.subtitle || "";
   document.getElementById("total-count").textContent = DRILL.questions.length;
