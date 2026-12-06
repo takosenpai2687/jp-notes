@@ -112,6 +112,20 @@ export function GrammarMindMap({ config, notes }: { config: GrammarMindMapConfig
     return byTheme.filter((branch) => subtreeMatches(branch, trimmedQuery));
   }, [data, activeBranch, trimmedQuery]);
 
+  // Reading order is left side top-to-bottom, then right side; split where both sides are closest in height.
+  const [leftBranches, rightBranches] = useMemo(() => {
+    if (visibleBranches.length < 2) return [[], visibleBranches];
+    const sizes = visibleBranches.map(countLeaves);
+    const total = sizes.reduce((sum, size) => sum + size, 0);
+    let split = 1, best = Infinity, running = 0;
+    for (let i = 0; i < sizes.length - 1; i++) {
+      running += sizes[i];
+      const diff = Math.abs(total - 2 * running);
+      if (diff < best) { best = diff; split = i + 1; }
+    }
+    return [visibleBranches.slice(0, split), visibleBranches.slice(split)];
+  }, [visibleBranches]);
+
   const totalLeafCount = useMemo(() => countLeaves(data), [data]);
   const linksAvailable = useMemo(() => hasLinkedNote(data, noteIdByFilename), [data, noteIdByFilename]);
 
@@ -306,12 +320,17 @@ export function GrammarMindMap({ config, notes }: { config: GrammarMindMapConfig
             style={{ fontSize: `${zoom}%` }}
           >
             <div className="mm-root-wrap">
+              {leftBranches.length > 0 && (
+                <ul className="mm-branches mm-branches-left">
+                  {leftBranches.map((branch) => renderBranch(branch, branch.theme ?? themeKeys[0], 1))}
+                </ul>
+              )}
               <div className="mm-root-node">
                 <strong>{name}</strong>
                 <span>{config.rootCaption}</span>
               </div>
               <ul className="mm-branches">
-                {visibleBranches.map((branch) => renderBranch(branch, branch.theme ?? themeKeys[0], 1))}
+                {rightBranches.map((branch) => renderBranch(branch, branch.theme ?? themeKeys[0], 1))}
               </ul>
             </div>
           </div>

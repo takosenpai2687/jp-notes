@@ -3033,7 +3033,9 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 }
 
 /* Horizontal Mind Map Tree Structure */
-.mm-root-wrap { display: flex; align-items: center; }
+.mm-root-wrap { display: flex; align-items: center; justify-content: center; }
+/* Left half reuses the right-hand tree mirrored; nodes are flipped back so text stays readable. */
+.mm-branches-left, .mm-branches-left .mm-node { transform: scaleX(-1); }
 .mm-root-node {
   flex-shrink: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
