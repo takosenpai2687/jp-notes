@@ -306,7 +306,8 @@ button:disabled { opacity: .6; }
 .note-prose a { color: #1781b1; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #b9dfee; }
 .note-prose a:hover { color: #075d8d; text-decoration-color: currentColor; }
 .note-prose img { max-width: 100%; height: auto; border-radius: 13px; margin: 18px 0; }
-.note-prose svg { display: block; width: 100%; max-width: 680px; height: auto; margin: 18px auto; }
+.note-prose svg { display: block; max-width: min(100%, 680px); height: auto; margin: 18px auto; }
+.note-prose svg:not([width]) { width: 100%; }
 .note-prose hr { border: 0; border-top: 1px solid #e1edf4; margin: 31px 0; }
 .note-paper-footer { text-align: center; margin-top: 28px; }
 .note-paper-footer > button { margin: 0 auto; max-width: 280px; }
