@@ -9,7 +9,9 @@ drills/
 ├── README.md
 ├── n5/
 ├── n4/
-│   └── 2026-12-05-mock-weakness-drill.html
+│   ├── 2026-12-05-mock-weakness-drill.html         # 模考错题靶向特训
+│   ├── 2026-12-05-topic-souda-youda-mitaida.html   # 专项：そうだ・ようだ・みたいだ
+│   └── 2026-12-05-topic-juju-shieki-juju.html      # 专项：授受动词・使役授受（含敬语）
 ├── n3/
 ├── n2/
 └── n1/
@@ -19,4 +21,5 @@ drills/
 
 - 按等级分目录：`n5/`、`n4/`、`n3/`、`n2/`、`n1/`
 - 文件名格式：`<YYYY-MM-DD>-<主题slug>.html`（例如 `2026-12-05-mock-weakness-drill.html`）
+- 不来源于错题的语法专项训练用 `topic-` 前缀（例如 `2026-12-05-topic-souda-youda-mitaida.html`），并在 drill JSON 中设置 `eyebrow` 覆盖页眉的「错题靶向特训」字样。
 - 浏览器会按每份练习的 `id` 自动把答题草稿保存在本地 `localStorage`，下次打开可断点续做。
