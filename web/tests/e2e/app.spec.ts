@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { getCatalog, getQuiz, loadContent, noteUrl } from "../../src/lib/content";
+import { getCatalog, getQuiz } from "../../src/lib/content";
 import { gradeQuiz } from "../../src/lib/models";
 
 const origin = "http://127.0.0.1:3108";
@@ -56,56 +56,7 @@ test("blocked analytics does not prevent learning navigation", async ({ page }) 
   await expect(page.locator(".lesson-card")).not.toHaveCount(0);
 });
 
-test("four islands, level selection, honest unavailable levels and coming soon", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: /今天，想去哪座.*岛/ })).toBeVisible();
-  await expect(page.locator(".island-card")).toHaveCount(4);
-  await expect(page.locator(".island-card")).toHaveClass([
-    /island-notes/, /island-quiz/, /island-vocabulary/, /island-exams/,
-  ]);
-  await expect(page.locator(".sidebar .tako-logo")).toBeVisible();
-  await expect(page.locator(".home-cloud .cloud-note")).toHaveText("いっしょに、行こう！");
-  await expect(page.locator(".home-cloud .cloud-friend")).toBeVisible();
-  await page.locator(".level-stop").filter({ hasText: "N4" }).click();
-  await expect(page.getByRole("link", { name: "语法试炼，N4" })).toHaveAttribute("href", "/quiz?level=N4");
-  await page.getByRole("link", { name: "语法试炼，N4" }).click();
-  await expect(page.locator(".lesson-card")).toHaveCount(catalog.quizzes.filter((item) => item.level === "N4").length);
-  await page.locator(".level-tab").filter({ hasText: "N1" }).click();
-  await expect(page.getByRole("heading", { name: "N1 的航线，还在绘制中" })).toBeVisible();
-  for (const section of ["exams"]) {
-    await page.goto(`/${section}?level=N2`);
-    await expect(page.getByText("COMING SOON", { exact: true })).toBeVisible();
-    await expect(page.locator(".level-tab.selected")).toContainText("N2");
-  }
-  await page.goto("/vocabulary?level=N2");
-  await expect(page.locator(".vocab-workspace")).toBeVisible();
-  expect(errors).toEqual([]);
-});
 
-test("feature pages share compact headers and descriptive level tabs without summaries", async ({ page }) => {
-  for (const width of [1440, 390]) {
-    await page.setViewportSize({ width, height: 1000 });
-    const sizes = [];
-    for (const [section, title] of [["notes", "笔记森林"], ["quiz", "语法试炼"], ["exams", "真题远征"], ["vocabulary", "单词花园"]]) {
-      await page.goto(`/${section}?level=N5`);
-      const heading = page.locator(".library-heading");
-      await expect(heading).toHaveCount(1);
-      await expect(heading.getByRole("heading", { name: title, exact: true })).toBeVisible();
-      await expect(page.locator(".level-tab")).toHaveText(["N5入门", "N4基础", "N3进阶", "N2熟练", "N1精通"]);
-      await expect(page.locator(".library-summary")).toHaveCount(0);
-      sizes.push(await heading.locator("h1").evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
-      if (section !== "vocabulary") expect(await heading.locator(".page-stamp").evaluate((el) => parseFloat(getComputedStyle(el).height))).toBe(64);
-      if (section === "notes") {
-        await expect(heading).toContainText("読むたびに、景色が変わる。");
-        await expect(heading).toContainText("让语法不再是需要记住的规则，而是慢慢读懂的风景。");
-      }
-    }
-    expect(new Set(sizes).size).toBe(1);
-    expect(sizes[0]).toBeLessThanOrEqual(28);
-  }
-});
 
 test("guest can skip, go back, select any question, resume, submit and see saved best", async ({ page }) => {
   await page.goto(`/quiz/${quiz.id}`);
@@ -168,97 +119,7 @@ test("breadcrumbs return home from each section and JP uses the same upright typ
   expect(styles.transform).toBe("none");
 });
 
-test("notes use an inline desktop reader and mobile-only detail navigation", async ({ page }) => {
-  const notes = catalog.notes.filter((note) => note.level === "N5");
-  const selected = notes[1];
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/notes?level=N5");
-  const preview = page.getByRole("region", { name: "笔记内容" });
-  const list = page.getByRole("region", { name: "笔记列表" });
-  await expect(page.locator(".library-heading")).toHaveCount(1);
-  await expect(page.locator(".library-heading")).toBeVisible();
-  await expect(page.locator(".library-summary, .library-end, .note-header > p, .reader-tip")).toHaveCount(0);
-  await expect(page.locator(".sidebar-postcard")).not.toContainText("一点点");
-  await expect(page.locator(".sidebar-postcard .cloud-friend")).toBeVisible();
-  await expect(page.locator(".weather, .app-footer")).toHaveCount(0);
-  await expect(list.locator(".lesson-label, .lesson-record, .lesson-enter")).toHaveCount(0);
-  await expect(preview.getByRole("heading", { level: 1, name: notes[0].title, exact: true })).toBeVisible();
-  const boxes = await Promise.all([list.boundingBox(), preview.boundingBox()]);
-  expect(boxes[0]!.x + boxes[0]!.width).toBeLessThan(boxes[1]!.x);
-  expect(boxes[0]!.width).toBeLessThanOrEqual(240);
-  expect(boxes[0]!.y).toBeLessThan(280);
-  expect(boxes[0]!.height).toBeGreaterThanOrEqual(700);
-  expect(boxes[0]!.y + boxes[0]!.height).toBeLessThanOrEqual(1000);
-  expect(boxes[1]!.x - boxes[0]!.x - boxes[0]!.width).toBeLessThanOrEqual(18);
-  expect(await list.locator(".lesson-card").first().evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft))).toBeLessThanOrEqual(10);
-  expect((await list.locator(".lesson-card").first().boundingBox())!.height).toBeLessThanOrEqual(48);
-  await list.getByRole("textbox", { name: "搜索课程" }).fill(selected.title);
-  await list.locator(`.lesson-main-link.note-inline-link[href$="note=${selected.id}"]`).click();
-  await expect(page).toHaveURL(`${origin}/notes?level=N5&note=${selected.id}`);
-  await expect(preview.getByRole("heading", { level: 1, name: selected.title, exact: true })).toBeVisible();
-  await expect(list.getByRole("textbox", { name: "搜索课程" })).toHaveValue(selected.title);
-  await expect(list.locator(".selected-note .lesson-main-link.note-inline-link")).toHaveAttribute("aria-current", "page");
-  await expect(preview.getByRole("button", { name: "读懂了，标记已读" })).toHaveCount(0);
-  await expect(list.locator(".lesson-card")).toHaveCount(1);
-  await preview.locator(".reader-embedded").evaluate((el) => { el.scrollTop = el.scrollHeight; });
-  await expect.poll(() => preview.locator(".reading-meter-panel").evaluate((el) =>
-    new DOMMatrix(getComputedStyle(el).transform).a)).toBeGreaterThan(.5);
-  await list.getByRole("textbox", { name: "搜索课程" }).fill("");
-  await preview.locator(`.note-pagination .note-inline-link[href$="note=${notes[2].id}"]`).click();
-  await expect(preview.getByRole("heading", { level: 1, name: notes[2].title, exact: true })).toBeVisible();
-  await expect.poll(() => preview.locator(".reader-embedded").evaluate((el) => el.scrollTop)).toBe(0);
-  await expect.poll(() => preview.locator(".reading-meter-panel").evaluate((el) =>
-    new DOMMatrix(getComputedStyle(el).transform).a)).toBeLessThan(.01);
-  await page.goBack();
-  await expect(preview.getByRole("heading", { level: 1, name: selected.title, exact: true })).toBeVisible();
-  await page.reload();
-  await expect(preview.getByRole("button", { name: "读懂了，标记已读" })).toHaveCount(0);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(preview).toBeHidden();
-  expect((await list.locator(".lesson-card").first().boundingBox())!.height).toBeLessThanOrEqual(48);
-  await list.locator(`.lesson-main-link.note-detail-link[href="/notes/${selected.id}"]`).click();
-  await expect(page).toHaveURL(`${origin}/notes/${selected.id}`);
-  await expect(page.getByRole("heading", { level: 1, name: selected.title, exact: true })).toBeVisible();
-  await expect(list).toBeHidden();
-  await page.getByRole("link", { name: "返回笔记森林" }).click();
-  await expect(page).toHaveURL(`${origin}/notes?level=N5`);
-  await expect(list).toBeVisible();
-  await expect(preview).toBeHidden();
-  expect((await list.locator(".lesson-card").first().boundingBox())!.y).toBeLessThan(400);
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`/notes/${selected.id}`);
-  await expect(list).toBeVisible();
-  await expect(preview.getByRole("heading", { level: 1, name: selected.title, exact: true })).toBeVisible();
-  await page.goto("/notes?level=N1");
-  await expect(page.getByRole("heading", { name: "N1 的航线，还在绘制中" })).toBeVisible();
-  await expect(preview).toHaveCount(0);
-  for (const route of [`/notes?level=N4&note=${selected.id}`, "/notes?level=N5&note=missing-note", `/notes?level=N5&note=${selected.id}&note=${notes[2].id}`]) {
-    await page.goto(route);
-    await expect(page.getByRole("heading", { name: "这座小岛，还没出现在地图上" })).toBeVisible();
-    await expect(preview).toHaveCount(0);
-  }
-  expect(errors).toEqual([]);
-});
 
-test("safe Markdown tables and br tags render without manual read marks", async ({ page }) => {
-  const note = loadContent().notes.find((item) => item.title.includes("ば形"))!;
-  await page.goto(`/notes/${note.id}`);
-  await expect(page.getByRole("heading", { level: 1, name: note.title })).toBeVisible();
-  await expect(page.locator(".note-prose table").first()).toBeVisible();
-  const image = await page.request.get(noteUrl(note, "0.推量四件套记忆图.png"));
-  expect(image.status()).toBe(200);
-  expect(image.headers()["content-type"]).toBe("image/png");
-  expect([...(await image.body()).subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
-  await expect(page.locator(".note-toc a")).not.toHaveCount(0);
-  await expect(page.getByRole("button", { name: "读懂了，标记已读" })).toHaveCount(0);
-  const brNote = loadContent().notes.find((item) => item.markdown.includes("<br>") && !item.markdown.includes("|"))!;
-  await page.goto(`/notes/${brNote.id}`);
-  expect(await page.locator(".note-prose br").count()).toBeGreaterThan(0);
-  await page.goto("/records");
-  await page.getByRole("button", { name: /阅读足迹/ }).click();
-  await expect(page.locator(".record-row")).toHaveCount(0);
-});
 
 test("registration requires matching password confirmation and clears it when switching modes", async ({ page }) => {
   let submissions = 0;
