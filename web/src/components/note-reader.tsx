@@ -4,7 +4,7 @@ import Link from "next/link";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
-import rehypeSanitize from "rehype-sanitize";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeSlug from "rehype-slug";
 import { ArrowLeft, ArrowRight, Clock3, List } from "lucide-react";
 import { noteOutline, resolveNoteUrl } from "@/lib/note-markdown";
@@ -12,12 +12,39 @@ import type { Note, NoteSummary } from "@/lib/models";
 import { NoteReadingPanel, ReadingMeter } from "./note-actions";
 import { NoteLink } from "./note-link";
 import { N4GrammarMindMap } from "./n4-grammar-mindmap";
+import { N3GrammarMindMap } from "./n3-grammar-mindmap";
 
-const N4_MINDMAP_FILENAME = "0.N4语法导图.md";
+// Stub notes whose body is replaced by an interactive mind map, keyed by `<level>/<filename>`.
+const MIND_MAPS: Partial<Record<string, typeof N4GrammarMindMap>> = {
+  "N4/0.N4语法导图.md": N4GrammarMindMap,
+  "N3/0.N3语法框架.md": N3GrammarMindMap,
+};
+
+// Notes may embed small inline SVG diagrams; only static shapes and presentation attributes pass.
+const SVG_SHAPE = ["fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin", "strokeDasharray", "opacity", "transform"];
+const SVG_TEXT = [...SVG_SHAPE, "x", "y", "dx", "dy", "fontSize", "fontWeight", "textAnchor"];
+const NOTE_SCHEMA = {
+  ...defaultSchema,
+  tagNames: [...(defaultSchema.tagNames ?? []), "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan"],
+  attributes: {
+    ...defaultSchema.attributes,
+    svg: [...SVG_TEXT, "viewBox", "width", "height", "role", "ariaLabel"],
+    g: SVG_TEXT,
+    path: [...SVG_SHAPE, "d"],
+    rect: [...SVG_SHAPE, "x", "y", "width", "height", "rx", "ry"],
+    circle: [...SVG_SHAPE, "cx", "cy", "r"],
+    ellipse: [...SVG_SHAPE, "cx", "cy", "rx", "ry"],
+    line: [...SVG_SHAPE, "x1", "y1", "x2", "y2"],
+    polyline: [...SVG_SHAPE, "points"],
+    polygon: [...SVG_SHAPE, "points"],
+    text: SVG_TEXT,
+    tspan: SVG_TEXT,
+  },
+};
 
 export function NoteReader({ note, notes, embedded = false }: { note: Note; notes: NoteSummary[]; embedded?: boolean }) {
-  const isN4MindMap = note.level === "N4" && note.filename.normalize("NFC") === N4_MINDMAP_FILENAME;
-  const outline = isN4MindMap ? [] : noteOutline(note.markdown);
+  const MindMap = MIND_MAPS[`${note.level}/${note.filename.normalize("NFC")}`];
+  const outline = MindMap ? [] : noteOutline(note.markdown);
   const siblings = notes.filter((item) => item.level === note.level);
   const index = siblings.findIndex((item) => item.id === note.id);
   const previous = siblings[index - 1];
@@ -27,16 +54,16 @@ export function NoteReader({ note, notes, embedded = false }: { note: Note; note
   const challenge = note.quizId && <div className="note-challenge"><Link href={`/quiz/${note.quizId}`} className="button primary full">同课测验 <ArrowRight size={16} /></Link></div>;
   const content = <>
       <Link href={`/notes?level=${note.level}`} className="back-link"><ArrowLeft size={17} /> 返回笔记森林 <span>/ {note.level}</span></Link>
-      <div className={`reader-layout${isN4MindMap ? " reader-layout-wide" : ""}`}>
+      <div className={`reader-layout${MindMap ? " reader-layout-wide" : ""}`}>
         <div className="reader-column">
-          <article className={`note-paper${isN4MindMap ? " note-paper-mindmap" : ""}`}>
-            <header className="note-header"><h1>{note.title}</h1><span className="note-duration"><Clock3 size={14} /> {isN4MindMap ? "全景导图" : `${note.minutes} 分钟`}</span></header>
+          <article className={`note-paper${MindMap ? " note-paper-mindmap" : ""}`}>
+            <header className="note-header"><h1>{note.title}</h1><span className="note-duration"><Clock3 size={14} /> {MindMap ? "全景导图" : `${note.minutes} 分钟`}</span></header>
             {embedded && toc && <details className="note-inline-toc"><summary><List size={17} /> 目录</summary>{toc}</details>}
-            {isN4MindMap ? (
-              <N4GrammarMindMap notes={notes} />
+            {MindMap ? (
+              <MindMap notes={notes} />
             ) : (
               <div className="note-prose">
-                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, rehypeSanitize, rehypeSlug]}
+                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, [rehypeSanitize, NOTE_SCHEMA], rehypeSlug]}
                   urlTransform={(url) => defaultUrlTransform(resolveNoteUrl(note, url, notes))}
                   components={{
                     table: ({ children }) => <div className="table-scroll" tabIndex={0} role="region" aria-label="语法表格"><table>{children}</table></div>,
@@ -53,7 +80,7 @@ export function NoteReader({ note, notes, embedded = false }: { note: Note; note
             {next ? <NoteLink noteId={next.id} level={note.level} direction={1}><span className="note-next-label"><small>下一篇</small>{next.title}</span><ArrowRight size={18} /></NoteLink> : <span />}
           </nav>
         </div>
-        {!embedded && !isN4MindMap && <aside className="note-aside">
+        {!embedded && !MindMap && <aside className="note-aside">
           {toc}
           {challenge}
         </aside>}

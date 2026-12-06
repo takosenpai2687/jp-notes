@@ -306,6 +306,7 @@ button:disabled { opacity: .6; }
 .note-prose a { color: #1781b1; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #b9dfee; }
 .note-prose a:hover { color: #075d8d; text-decoration-color: currentColor; }
 .note-prose img { max-width: 100%; height: auto; border-radius: 13px; margin: 18px 0; }
+.note-prose svg { display: block; width: 100%; max-width: 680px; height: auto; margin: 18px auto; }
 .note-prose hr { border: 0; border-top: 1px solid #e1edf4; margin: 31px 0; }
 .note-paper-footer { text-align: center; margin-top: 28px; }
 .note-paper-footer > button { margin: 0 auto; max-width: 280px; }
@@ -697,6 +698,17 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 .notes-library-pane .lesson-number, .notes-library-pane .visited .lesson-number { width: 24px; height: auto; font-size: 12px; color: #587386; background: none; border-radius: 0; }
 .notes-library-pane .lesson-identity { flex: 1; }
 .notes-library-pane .lesson-identity h3 { font-size: 14px; line-height: 1.65; margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.note-folder { display: flex; flex-direction: column; flex-shrink: 0; gap: 3px; }
+.note-folder-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 8px; border-radius: 8px; color: #315972; text-align: left; }
+.note-folder-toggle:hover { background: #f0f7fb; }
+.note-folder-toggle:disabled { opacity: 1; cursor: default; }
+.note-folder-toggle.holds-selected { background: #e6f3fc; }
+.note-folder-toggle > svg { flex: none; margin-left: -4px; color: #6ca7c5; }
+.note-folder-chevron { display: grid; place-items: center; width: 24px; flex: none; color: #7d9bb0; transition: transform .16s ease; }
+.note-folder.open > .note-folder-toggle > .note-folder-chevron { transform: rotate(90deg); }
+.note-folder-label { flex: 1; min-width: 0; font-size: 14px; line-height: 1.65; font-weight: 750; overflow-wrap: anywhere; }
+.note-folder-count { flex: none; min-width: 24px; padding: 1px 7px; border-radius: 999px; background: #eff6fc; color: #587386; font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.note-folder-children { display: flex; flex-direction: column; gap: 3px; margin-left: 19px; padding-left: 7px; border-left: 2px solid #e0ecf3; }
 .note-read-status { color: #39795f; flex: none; }
 .notes-library-pane .search-field input { font-size: 13px; }
 .notes-shell .note-paper { box-shadow: none; }
@@ -2894,7 +2906,7 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 .record-retry-sub { font-size: 12px; color: var(--muted); font-weight: 700; padding: 6px 8px; border-radius: 8px; }
 .record-retry-sub:hover { color: var(--blue-dark); background: #eef7fd; }
 
-/* ── N4 Grammar Interactive Mind Map ─────────────────────────────────────── */
+/* ── Grammar Interactive Mind Map (N4 / N3) ──────────────────────────────── */
 .reader-layout-wide { grid-template-columns: minmax(0, 1fr); }
 .note-paper-mindmap { padding-bottom: 28px; }
 
@@ -2933,6 +2945,13 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 .mm-filter-pill.mm-pill-particle.is-active { background: #c58417; border-color: #c58417; }
 .mm-filter-pill.mm-pill-bridge.is-active { background: #5a8728; border-color: #5a8728; }
 .mm-filter-pill.mm-pill-keigo.is-active { background: #138573; border-color: #138573; }
+.mm-filter-pill.mm-pill-n3-review.is-active { background: #d6504b; border-color: #d6504b; }
+.mm-filter-pill.mm-pill-n3-formal.is-active { background: #cc6a1b; border-color: #cc6a1b; }
+.mm-filter-pill.mm-pill-n3-adverbial.is-active { background: #c58417; border-color: #c58417; }
+.mm-filter-pill.mm-pill-n3-compound.is-active { background: #138573; border-color: #138573; }
+.mm-filter-pill.mm-pill-n3-ending.is-active { background: #2f6fd0; border-color: #2f6fd0; }
+.mm-filter-pill.mm-pill-n3-middle.is-active { background: #5a4fc4; border-color: #5a4fc4; }
+.mm-filter-pill.mm-pill-n3-similar.is-active { background: #c2477e; border-color: #c2477e; }
 .mm-filter-pill.is-active .mm-dot { background: #fff; }
 
 .mm-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
@@ -2940,6 +2959,13 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 .mm-dot-particle { background: #d69622; }
 .mm-dot-bridge { background: #6b9a34; }
 .mm-dot-keigo { background: #189985; }
+.mm-dot-n3-review { background: #df5c57; }
+.mm-dot-n3-formal { background: #e58534; }
+.mm-dot-n3-adverbial { background: #d69622; }
+.mm-dot-n3-compound { background: #189985; }
+.mm-dot-n3-ending { background: #4580e2; }
+.mm-dot-n3-middle { background: #6a5fd3; }
+.mm-dot-n3-similar { background: #d65c92; }
 
 .mm-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mm-search {
@@ -3053,6 +3079,13 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 .mm-theme-particle { --mm-accent: #c58417; --mm-bg: #fef9eb; --mm-bg-deep: #dfa02c; --mm-border: #edd59c; --mm-text: #7c510a; --mm-line: #e2be6c; }
 .mm-theme-bridge { --mm-accent: #5c8a28; --mm-bg: #f3f9eb; --mm-bg-deep: #76a93c; --mm-border: #c9e0a6; --mm-text: #3b5c17; --mm-line: #a4c977; }
 .mm-theme-keigo { --mm-accent: #138573; --mm-bg: #edf9f6; --mm-bg-deep: #24a18d; --mm-border: #a7ddd4; --mm-text: #0f5c50; --mm-line: #76c7ba; }
+.mm-theme-n3-review { --mm-accent: #d9534f; --mm-bg: #fff3f2; --mm-bg-deep: #f46662; --mm-border: #f3c4c2; --mm-text: #8c2825; --mm-line: #e9a3a0; }
+.mm-theme-n3-formal { --mm-accent: #cc6a1b; --mm-bg: #fff5ec; --mm-bg-deep: #ea8a3a; --mm-border: #f3cfab; --mm-text: #824210; --mm-line: #e8b17f; }
+.mm-theme-n3-adverbial { --mm-accent: #c58417; --mm-bg: #fef9eb; --mm-bg-deep: #dfa02c; --mm-border: #edd59c; --mm-text: #7c510a; --mm-line: #e2be6c; }
+.mm-theme-n3-compound { --mm-accent: #138573; --mm-bg: #edf9f6; --mm-bg-deep: #24a18d; --mm-border: #a7ddd4; --mm-text: #0f5c50; --mm-line: #76c7ba; }
+.mm-theme-n3-ending { --mm-accent: #2f6fd0; --mm-bg: #eff5ff; --mm-bg-deep: #4b86e6; --mm-border: #bfd4f5; --mm-text: #1e4790; --mm-line: #93b5ee; }
+.mm-theme-n3-middle { --mm-accent: #5a4fc4; --mm-bg: #f3f1ff; --mm-bg-deep: #7166d9; --mm-border: #cfc9f3; --mm-text: #3c3492; --mm-line: #aba3e8; }
+.mm-theme-n3-similar { --mm-accent: #c2477e; --mm-bg: #fff1f7; --mm-bg-deep: #dc6298; --mm-border: #f2c2d7; --mm-text: #842850; --mm-line: #e79fbe; }
 
 /* Nodes by depth */
 .mm-node {

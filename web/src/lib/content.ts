@@ -5,6 +5,7 @@ import path from "node:path";
 import { levels, quizSchema } from "./models.ts";
 import type { Catalog, Level, Note, Quiz } from "./models.ts";
 import { getExamSummaries } from "./exams.ts";
+import { noteBasename } from "./note-tree.ts";
 
 export const contentRoot = process.env.NODE_ENV === "production"
   ? path.join(process.cwd(), ".netlify-content")
@@ -15,12 +16,27 @@ function contentId(level: Level, filename: string) {
   return `${level.toLowerCase()}-${createHash("sha256").update(filename.normalize("NFC")).digest("hex").slice(0, 12)}`;
 }
 
-function filesAt(directory: string, extension: string) {
+// Level-relative POSIX paths, depth-first, so a level may nest notes in chapter folders.
+function filesAt(directory: string, extension: string, prefix = ""): string[] {
   if (!existsSync(directory)) return [];
   return readdirSync(directory, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(extension))
-    .map((entry) => entry.name)
-    .sort((a, b) => a.localeCompare(b, "zh-CN", { numeric: true }));
+    .filter((entry) => entry.isDirectory() || (entry.isFile() && entry.name.endsWith(extension)))
+    .sort((a, b) => a.name.localeCompare(b.name, "zh-CN", { numeric: true }))
+    .flatMap((entry) => entry.isDirectory()
+      ? filesAt(path.join(directory, entry.name), extension, `${prefix}${entry.name}/`)
+      : [`${prefix}${entry.name}`]);
+}
+
+function noteMeta(filename: string, source: string) {
+  const name = noteBasename(filename);
+  const markdown = source.replace(/<svg[\s\S]*?<\/svg>/gi, "");
+  return {
+    title: markdown.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? name.replace(/\.md$/, ""),
+    no: name.match(/^\d+(?:\.\d+(?=\.))?/)?.[0] ?? "—",
+    minutes: Math.max(1, Math.ceil(markdown.length / 450)),
+    excerpt: markdown.replace(/^#.+$/gm, "").replace(/<[^>]+>|[*|>#`[\]]/g, " ")
+      .replace(/\s+/g, " ").trim().slice(0, 85),
+  };
 }
 
 export const loadContent = cache(() => {
@@ -44,19 +60,12 @@ export const loadContent = cache(() => {
     }
     for (const filename of filesAt(path.join(notesRoot, folder), ".md")) {
       const markdown = readFileSync(path.join(notesRoot, folder, filename), "utf8").replace(/^\uFEFF/, "");
-      const title = markdown.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? filename.replace(/\.md$/, "");
       const paired = quizFiles
         .find((file) => file.slice(0, -5).normalize("NFC") === filename.slice(0, -3).normalize("NFC"));
       const quiz = paired ? quizzes.find((item) => item.id === contentId(level, paired)) : undefined;
       const id = contentId(level, filename);
       if (quiz) quiz.noteId = id;
-      notes.push({
-        id, title, level, filename, markdown, quizId: quiz?.id,
-        no: filename.match(/^\d+(?:\.\d+(?=\.))?/)?.[0] ?? "—",
-        minutes: Math.max(1, Math.ceil(markdown.length / 450)),
-        excerpt: markdown.replace(/^#.+$/gm, "").replace(/<[^>]+>|[*|>#`[\]]/g, " ")
-          .replace(/\s+/g, " ").trim().slice(0, 85),
-      });
+      notes.push({ id, level, filename, markdown, quizId: quiz?.id, ...noteMeta(filename, markdown) });
     }
   }
   return { quizzes, notes };
@@ -93,15 +102,15 @@ export function getNoteContentRecords(level: Level) {
     const markdown = readFileSync(path.join(notesRoot, folder, filename), "utf8").replace(/^\uFEFF/, "");
     const pairedQuiz = quizFiles.find((file) =>
       file.slice(0, -5).normalize("NFC") === filename.slice(0, -3).normalize("NFC"));
+    const { title, no, minutes, excerpt } = noteMeta(filename, markdown);
     return {
       id: contentId(level, filename),
-      title: markdown.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? filename.replace(/\.md$/, ""),
+      title,
       level,
-      no: filename.match(/^\d+(?:\.\d+(?=\.))?/)?.[0] ?? "—",
+      no,
       filename,
-      minutes: Math.max(1, Math.ceil(markdown.length / 450)),
-      excerpt: markdown.replace(/^#.+$/gm, "").replace(/<[^>]+>|[*|>#`[\]]/g, " ")
-        .replace(/\s+/g, " ").trim().slice(0, 85),
+      minutes,
+      excerpt,
       ...(pairedQuiz ? { quizId: contentId(level, pairedQuiz) } : {}),
       markdown,
     };
@@ -116,7 +125,7 @@ export function noteUrl(note: Note, href: string): string {
   try { decoded = decodeURIComponent(href); }
   catch { return ""; }
   const [filename, hash = ""] = decoded.split("#");
-  const target = path.resolve(notesRoot, note.level.toLowerCase(), filename);
+  const target = path.resolve(notesRoot, note.level.toLowerCase(), path.dirname(note.filename), filename);
   const relative = path.relative(notesRoot, target);
   if (relative.startsWith("..") || path.isAbsolute(relative)) return "";
   if (/\.md$/i.test(filename)) {

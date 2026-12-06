@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { getCatalog, getNote, getQuiz, loadContent, noteOutline, noteUrl, notesRoot } from "../src/lib/content.ts";
+import { resolveNoteUrl } from "../src/lib/note-markdown.ts";
+import { buildNoteTree } from "../src/lib/note-tree.ts";
 import { attemptInputSchema, credentialsSchema, emptyProgress, gradeQuiz, levels, mergeProgress, quizStats } from "../src/lib/models.ts";
 import { parseDraft } from "../src/lib/draft.ts";
 import type { AttemptInput } from "../src/lib/models.ts";
@@ -23,8 +25,8 @@ test("catalog loads every source JSON and Markdown, never standalone HTML", () =
   for (const level of levels) {
     for (const [directory, extension] of [["quiz", ".json"], [path.join("notes", "raw"), ".md"]]) {
       try {
-        const count = readdirSync(path.join(process.cwd(), "..", directory, level.toLowerCase()))
-          .filter((name) => name.endsWith(extension)).length;
+        const count = readdirSync(path.join(process.cwd(), "..", directory, level.toLowerCase()), { recursive: true })
+          .filter((name) => String(name).endsWith(extension)).length;
         if (extension === ".json") quizzes += count; else notes += count;
       } catch (error) {
         if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
@@ -94,6 +96,22 @@ test("note headings, tables, br tags and safe local assets remain available", ()
   assert.equal(noteUrl(note, "https://example.com"), "https://example.com");
   assert.ok(noteUrl(note, "0.推量四件套记忆图.png").startsWith("/api/note-assets/"));
   assert.ok(notesRoot.endsWith(path.join("notes", "raw")));
+});
+test("notes nested in chapter folders group into a tree and resolve relative links", () => {
+  const summary = (filename: string) => ({ ...catalog.notes[0], id: filename, level: "N3" as const, filename });
+  const notes = ["0.总览.md", "1. 复习/2. 甲.md", "1. 复习/10. 乙.md", "2. 延伸/1. 丙.md"].map(summary);
+  const tree = buildNoteTree(notes);
+  assert.deepEqual(tree.map((node) => node.kind === "note" ? node.note.filename : `${node.label}:${node.count}`),
+    ["0.总览.md", "复习:2", "延伸:1"]);
+  const folder = tree[1];
+  assert.ok(folder.kind === "folder" && folder.path === "1. 复习");
+  assert.deepEqual(folder.children.map((node) => node.kind === "note" && node.note.filename),
+    ["1. 复习/2. 甲.md", "1. 复习/10. 乙.md"]);
+  assert.equal(resolveNoteUrl(notes[1], "10.%20乙.md#接续", notes), `/notes/${notes[2].id}#${encodeURIComponent("接续")}`);
+  assert.equal(resolveNoteUrl(notes[1], "../2.%20延伸/1.%20丙.md", notes), `/notes/${notes[3].id}`);
+  assert.equal(resolveNoteUrl(notes[1], "../0.总览.md", notes), `/notes/${notes[0].id}`);
+  assert.equal(resolveNoteUrl(notes[1], "图.png", notes), `/api/note-assets/n3/${encodeURIComponent("1. 复习")}/${encodeURIComponent("图.png")}`);
+  assert.equal(resolveNoteUrl(notes[1], "../../../private.png", notes), "");
 });
 test("credential schema validates usernames and password constraints", () => {
   assert.ok(credentialsSchema.safeParse({ username: "たこ_同学", password: "my-password-123" }).success);

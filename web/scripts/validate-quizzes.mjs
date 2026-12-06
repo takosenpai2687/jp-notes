@@ -12,12 +12,17 @@ const args = process.argv.slice(2);
 const showMissingOnly = args.includes("--missing");
 const targetFiles = args.filter((arg) => !arg.startsWith("--"));
 
-function listFiles(dir, ext) {
+const NON_QUIZ_NOTES = new Set(["0.课程地址.md", "0.N4语法导图.md", "0.N3语法框架.md"]);
+
+// Level-relative POSIX paths, recursing into chapter folders (same order as web/src/lib/content.ts).
+function listFiles(dir, ext, prefix = "") {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(ext))
-    .map((entry) => entry.name)
-    .sort((a, b) => a.localeCompare(b, "zh-CN", { numeric: true }));
+    .filter((entry) => entry.isDirectory() || (entry.isFile() && entry.name.endsWith(ext)))
+    .sort((a, b) => a.name.localeCompare(b.name, "zh-CN", { numeric: true }))
+    .flatMap((entry) => entry.isDirectory()
+      ? listFiles(path.join(dir, entry.name), ext, `${prefix}${entry.name}/`)
+      : [`${prefix}${entry.name}`]);
 }
 
 function findMissingNotes() {
@@ -29,7 +34,7 @@ function findMissingNotes() {
       listFiles(path.join(quizRoot, folder), ".json").map((file) => file.slice(0, -5).normalize("NFC")),
     );
     for (const noteFile of noteFiles) {
-      if (noteFile === "0.课程地址.md" || noteFile === "0.N4语法导图.md") continue;
+      if (NON_QUIZ_NOTES.has(path.posix.basename(noteFile))) continue;
       const base = noteFile.slice(0, -3).normalize("NFC");
       if (!quizBases.has(base)) {
         missing.push({
@@ -95,7 +100,7 @@ function validateQuizFile(fullPath) {
   }
 
   const quiz = schemaResult.data;
-  const folder = path.basename(path.dirname(fullPath)).toUpperCase();
+  const folder = path.relative(quizRoot, fullPath).split(path.sep)[0].toUpperCase();
   if (folder !== quiz.level) {
     errors.push(`Folder level (${folder}) does not match quiz.level (${quiz.level}).`);
   }

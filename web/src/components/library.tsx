@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Check, Clock3, Flag, Search, Sparkles, Trophy, X } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Clock3, Flag, Folder, FolderOpen, Search, Sparkles, Trophy, X } from "lucide-react";
 import { useApp } from "./app-provider";
 import { Arrival, EmptyState, IslandArt } from "./ui";
 import { formatDate, levels, quizStats } from "@/lib/models";
@@ -16,6 +16,8 @@ import { NoteReader } from "./note-reader";
 import { fetchNotes, getCachedNotes, getPersistedNotes } from "@/lib/notes-client";
 import type { Note } from "@/lib/models";
 import type { NoteContent } from "@/lib/note-content";
+import { buildNoteTree, folderLabel, noteFolder } from "@/lib/note-tree";
+import type { NoteTreeNode } from "@/lib/note-tree";
 
 export type Section = "quiz" | "notes" | "exams" | "vocabulary";
 const headings = {
@@ -32,6 +34,7 @@ export function Library({ section, level, catalog, initialNote, selectedNoteId, 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [localNoteId, setLocalNoteId] = useState<string | undefined>();
+  const [closedFolders, setClosedFolders] = useState<Set<string>>(() => new Set());
   const activeNoteId = localNoteId ?? selectedNoteId;
   const [noteContents, setNoteContents] = useState<NoteContent[] | undefined>(() => getCachedNotes(level)?.notes);
   const [notesLoadError, setNotesLoadError] = useState(false);
@@ -92,8 +95,68 @@ export function Library({ section, level, catalog, initialNote, selectedNoteId, 
     ? catalog.quizzes.filter((quiz) => quiz.level === level).map((quiz) => ({ ...quiz, type: "quiz" as const }))
     : noteSummaries.filter((note) => note.level === level).map((note) => ({ ...note, type: "notes" as const }));
   const done = (id: string) => progress.attempts.some((attempt) => attempt.quizId === id);
-  const filtered = entries.filter((entry) => entry.title.normalize("NFC").toLowerCase().includes(query.normalize("NFC").toLowerCase())
+  const needle = query.normalize("NFC").toLowerCase();
+  const matches = (text: string) => text.normalize("NFC").toLowerCase().includes(needle);
+  const filtered = entries.filter((entry) => (matches(entry.title)
+    || (entry.type === "notes" && noteFolder(entry.filename).split("/").some((segment) => matches(folderLabel(segment)))))
     && (section !== "quiz" || filter === "all" || (filter === "done" ? done(entry.id) : !done(entry.id))));
+  type Entry = (typeof filtered)[number];
+  const activeFolder = noteFolder(noteSummaries.find((note) => note.id === activeNoteId)?.filename ?? "");
+  let cardIndex = 0;
+  function renderCard(entry: Entry) {
+    const index = cardIndex++;
+    const stats = entry.type === "quiz" ? quizStats(progress.attempts, entry.id) : null;
+    const visited = !!stats?.count;
+    const identity = entry.type === "notes" ? <>
+      <span className="lesson-number">{entry.no.padStart(2, "0")}</span>
+      <div className="lesson-identity"><h3>{entry.title}</h3></div>
+    </> : <>
+      <div className="lesson-number">{visited ? <Check size={23} /> : <span>{entry.no.padStart(2, "0")}</span>}</div>
+      <div className="lesson-identity"><span className="lesson-label">第 {entry.no} 课 {visited && <span>· 已探索</span>}</span><h3>{entry.title}</h3>
+        <p><Flag size={13} /> {entry.count} 道题 <span>·</span> 即时解析</p></div>
+    </>;
+    const enterLabel = `${visited ? "再次" : "开始"}${entry.type === "quiz" ? "挑战" : "阅读"}：${entry.title}`;
+    return (
+      <motion.article key={entry.id} layout initial={{ y: 12 }} animate={{ y: 0 }}
+        exit={{ opacity: 0, scale: .98 }} transition={{ duration: .25, delay: Math.min(index, 6) * .035 }}
+        className={`lesson-card ${visited ? "visited" : ""}${entry.type === "notes" && entry.id === activeNoteId ? " selected-note" : ""}`}>
+        {entry.type === "notes" ? <NoteLink noteId={entry.id} level={level} selected={entry.id === activeNoteId}
+          className="lesson-main-link">{identity}</NoteLink> :
+          <Link href={`/quiz/${entry.id}`} className="lesson-main-link">{identity}</Link>}
+        {entry.type === "quiz" && <div className="lesson-record">
+          <span className="record-last"><Clock3 size={14} /> {loading ? "读取中…" : stats?.latest ? `上次 ${formatDate(stats.latest.completedAt)}` : "还没来过，等你探索"}</span>
+          <span className={`record-best ${stats?.best ? "has-score" : ""}`}><Trophy size={15} /> 最佳 <strong>{stats?.best ? `${stats.best.percent}%` : "—"}</strong></span>
+        </div>}
+        {entry.type === "quiz" &&
+          <Link href={`/quiz/${entry.id}`} className="lesson-enter" aria-label={enterLabel}>
+            <span>{visited ? "再挑战" : "开始挑战"}</span><ArrowRight size={18} /></Link>}
+      </motion.article>
+    );
+  }
+  function renderTree(nodes: NoteTreeNode<Extract<Entry, { type: "notes" }>>[]): ReactNode[] {
+    return nodes.map((node) => {
+      if (node.kind === "note") return renderCard(node.note);
+      const open = !!query || !closedFolders.has(node.path);
+      const holdsActive = activeFolder === node.path || activeFolder.startsWith(`${node.path}/`);
+      return (
+        <motion.div key={`folder:${node.path}`} layout="position" className={`note-folder${open ? " open" : ""}`}>
+          <button type="button" className={`note-folder-toggle${!open && holdsActive ? " holds-selected" : ""}`}
+            aria-expanded={open} disabled={!!query}
+            onClick={() => setClosedFolders((current) => {
+              const next = new Set(current);
+              if (!next.delete(node.path)) next.add(node.path);
+              return next;
+            })}>
+            <span className="note-folder-chevron" aria-hidden="true"><ChevronRight size={15} /></span>
+            {open ? <FolderOpen size={16} aria-hidden="true" /> : <Folder size={16} aria-hidden="true" />}
+            <span className="note-folder-label">{node.label}</span>
+            <span className="note-folder-count" aria-label={`${node.count} 篇笔记`}>{node.count}</span>
+          </button>
+          {open && <div className="note-folder-children" role="group" aria-label={node.label}>{renderTree(node.children)}</div>}
+        </motion.div>
+      );
+    });
+  }
   return (
     <div className={`library-page library-${section}${detail ? " notes-detail-page" : ""}`}>
       <title>{`${activeNote ? `${activeNote.title} · ${activeNote.level} 笔记` : `${level} ${heading.title}`} · tako-jp`}</title>
@@ -142,35 +205,9 @@ export function Library({ section, level, catalog, initialNote, selectedNoteId, 
           </EmptyState> : (
             <div className="lesson-list">
               <AnimatePresence mode="popLayout">
-                {filtered.map((entry, index) => {
-                  const stats = entry.type === "quiz" ? quizStats(progress.attempts, entry.id) : null;
-                  const visited = !!stats?.count;
-                  const identity = entry.type === "notes" ? <>
-                    <span className="lesson-number">{entry.no.padStart(2, "0")}</span>
-                    <div className="lesson-identity"><h3>{entry.title}</h3></div>
-                  </> : <>
-                    <div className="lesson-number">{visited ? <Check size={23} /> : <span>{entry.no.padStart(2, "0")}</span>}</div>
-                    <div className="lesson-identity"><span className="lesson-label">第 {entry.no} 课 {visited && <span>· 已探索</span>}</span><h3>{entry.title}</h3>
-                      <p><Flag size={13} /> {entry.count} 道题 <span>·</span> 即时解析</p></div>
-                  </>;
-                  const enterLabel = `${visited ? "再次" : "开始"}${entry.type === "quiz" ? "挑战" : "阅读"}：${entry.title}`;
-                  return (
-                    <motion.article key={entry.id} layout initial={{ y: 12 }} animate={{ y: 0 }}
-                      exit={{ opacity: 0, scale: .98 }} transition={{ duration: .25, delay: Math.min(index, 6) * .035 }}
-                      className={`lesson-card ${visited ? "visited" : ""}${entry.type === "notes" && entry.id === activeNoteId ? " selected-note" : ""}`}>
-                      {entry.type === "notes" ? <NoteLink noteId={entry.id} level={level} selected={entry.id === activeNoteId}
-                        className="lesson-main-link">{identity}</NoteLink> :
-                        <Link href={`/quiz/${entry.id}`} className="lesson-main-link">{identity}</Link>}
-                      {entry.type === "quiz" && <div className="lesson-record">
-                        <span className="record-last"><Clock3 size={14} /> {loading ? "读取中…" : stats?.latest ? `上次 ${formatDate(stats.latest.completedAt)}` : "还没来过，等你探索"}</span>
-                        <span className={`record-best ${stats?.best ? "has-score" : ""}`}><Trophy size={15} /> 最佳 <strong>{stats?.best ? `${stats.best.percent}%` : "—"}</strong></span>
-                      </div>}
-                      {entry.type === "quiz" &&
-                        <Link href={`/quiz/${entry.id}`} className="lesson-enter" aria-label={enterLabel}>
-                          <span>{visited ? "再挑战" : "开始挑战"}</span><ArrowRight size={18} /></Link>}
-                    </motion.article>
-                  );
-                })}
+                {section === "notes"
+                  ? renderTree(buildNoteTree(filtered.flatMap((entry) => entry.type === "notes" ? [entry] : [])))
+                  : filtered.map(renderCard)}
               </AnimatePresence>
             </div>
           )}

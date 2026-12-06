@@ -26,7 +26,7 @@ export function resolveNoteUrl(note: { level: Level; filename: string }, href: s
   if (!filename) return "";
   let target: URL;
   try {
-    target = new URL(filename, `https://notes.invalid/notes/${note.level.toLowerCase()}/${encodeURIComponent(note.filename)}`);
+    target = new URL(filename, `https://notes.invalid/notes/${note.level.toLowerCase()}/${note.filename.split("/").map(encodeURIComponent).join("/")}`);
   } catch {
     return "";
   }

@@ -27,6 +27,13 @@ multiple-choice quiz, delivered as one JSON file under `quiz/`.
      and `no` from the leading number in the filename (`22.ば形.md` → `no: "22"`).
    - Output path mirrors the note path under `quiz/`:
      `notes/raw/n4/22.ば形.md` → `quiz/n4/22.ば形.json`.
+   - Notes may sit in chapter subfolders (N3 does); the quiz path mirrors the full
+     relative path, and `no` comes from the note's own filename, not the folder:
+     `notes/raw/n3/1. n4语法复习/3. ている.md` → `quiz/n3/1. n4语法复习/3. ている.json` (`no: "3"`).
+   - **Never generate a quiz for overview / mind-map stubs**: `0.课程地址.md`,
+     `notes/raw/n4/0.N4语法导图.md`, `notes/raw/n3/0.N3语法框架.md` (and its source
+     `notes/raw/n3/1. N3语法框架.pdf`). They are rendered as interactive mind maps and
+     are already skipped by `quiz:validate -- --missing`.
 
 2. **Read and summarize.** Read the matched note. Extract 4–7 concise one-line
    Chinese knowledge points for `summary` (rules, meanings, connections, and

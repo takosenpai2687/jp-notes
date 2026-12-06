@@ -4,8 +4,8 @@ Project guide for AI coding agents working in `tako-jp` (`jp-notes`).
 
 ## Repository Layout
 
-- `notes/raw/<level>/`: Source Markdown grammar notes (N5–N1). Pushing changes on `main` automatically syncs compiled `notes/n*.json` to both Aliyun OSS and Cloudflare R2 via `.github/workflows/sync-notes-cdn.yml`.
-- `quiz/<level>/`: Structured JLPT grammar quiz JSONs paired with notes (served directly by Netlify).
+- `notes/raw/<level>/`: Source Markdown grammar notes (N5–N1). A level may group notes into chapter subfolders (N3 does: `notes/raw/n3/<chapter>/<note>.md`); the web app loads them recursively and shows folders as a collapsible tree. Pushing changes on `main` automatically syncs compiled `notes/n*.json` to both Aliyun OSS and Cloudflare R2 via `.github/workflows/sync-notes-cdn.yml`.
+- `quiz/<level>/`: Structured JLPT grammar quiz JSONs paired with notes by the same relative path (served directly by Netlify).
 - `exams/jlpt/<level>/<year>/`: Structured JLPT past-exam `paper.json` + WebP illustrations (source of truth for exam rendering and server-side grading). Listening MP3s are hosted on dual CDN (Aliyun OSS for CN, Cloudflare R2 for overseas) and ignored in git under `web/public/exams/audio/`.
 - `raw/`: Read-only archive of original PDFs/MP3s. **Never modify files under `raw/`.**
 - `web/`: Next.js 16 (App Router, React 19, TypeScript, Tailwind v4) web application deployed on Netlify with PostgreSQL.

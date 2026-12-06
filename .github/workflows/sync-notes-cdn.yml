@@ -6,6 +6,8 @@ on:
     paths:
       - "notes/raw/**"
       - "web/scripts/export-notes-cdn.mjs"
+      - "web/src/lib/content.ts"
+      - "web/src/lib/note-tree.ts"
       - ".github/workflows/sync-notes-cdn.yml"
   workflow_dispatch:
 
