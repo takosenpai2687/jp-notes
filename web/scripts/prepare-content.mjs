@@ -20,6 +20,7 @@ for (const [source, extension] of [
   ["quiz", /\.json$/i],
   [path.join("notes", "raw"), /\.(md|png|jpe?g|gif|webp)$/i],
   [path.join("exams", "jlpt"), /\.(json|webp|md)$/i],
+  [path.join("exams", "answer-keys"), /\.json$/i],
 ]) {
   const full = path.join(root, "..", source);
   if (!existsSync(full)) continue;

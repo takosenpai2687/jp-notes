@@ -1,0 +1,157 @@
+{
+  "id": "n3-2026-12",
+  "level": "N3",
+  "session": "2026-12",
+  "status": "ready",
+  "updatedAt": "2026-12-07",
+  "source": {
+    "name": "Uno Japano 解答速報",
+    "url": "https://unojapano.com/answers-jlpt-n3-12-2026/"
+  },
+  "notice": "来源提示：本场 N3 各国家/地区的试卷可能不同，答案仍在收集中。如果提示文字与你的试卷对不上，请以自己的记忆为准。",
+  "sections": [
+    {
+      "id": "vocabulary",
+      "domain": "vocabulary",
+      "title": "文字・語彙",
+      "groups": [
+        {
+          "label": "問題1",
+          "title": "漢字読み",
+          "start": 1,
+          "answers": "31441231",
+          "hints": [
+            "右折（うせつ）",
+            "列（れつ）",
+            "預けて（あずけて）",
+            "経営（けいえい）",
+            "必要（ひつよう）",
+            "妻（つま）",
+            "厚い（あつい）",
+            "後半（こうはん）"
+          ]
+        },
+        {
+          "label": "問題2",
+          "title": "表記",
+          "start": 9,
+          "answers": "342341"
+        },
+        {
+          "label": "問題3",
+          "title": "文脈規定",
+          "start": 15,
+          "answers": "31412244123"
+        },
+        {
+          "label": "問題4",
+          "title": "言い換え類義",
+          "start": 26,
+          "answers": "13342"
+        },
+        {
+          "label": "問題5",
+          "title": "用法",
+          "start": 31,
+          "answers": "24312"
+        }
+      ]
+    },
+    {
+      "id": "grammar",
+      "domain": "grammar",
+      "title": "文法",
+      "groups": [
+        {
+          "label": "問題1",
+          "title": "文の文法1",
+          "start": 1,
+          "answers": "4113213324234"
+        },
+        {
+          "label": "問題2",
+          "title": "文の組み立て",
+          "start": 14,
+          "answers": "13241"
+        },
+        {
+          "label": "問題3",
+          "title": "文章の文法",
+          "start": 19,
+          "answers": "1324"
+        }
+      ]
+    },
+    {
+      "id": "reading",
+      "domain": "reading",
+      "title": "読解",
+      "groups": [
+        {
+          "label": "問題4",
+          "title": "内容理解（短文）",
+          "start": 23,
+          "answers": "4312"
+        },
+        {
+          "label": "問題5",
+          "title": "内容理解（中文）",
+          "start": 27,
+          "answers": "314142"
+        },
+        {
+          "label": "問題6",
+          "title": "内容理解（長文）",
+          "start": 33,
+          "answers": "2314"
+        },
+        {
+          "label": "問題7",
+          "title": "情報検索",
+          "start": 37,
+          "answers": "42"
+        }
+      ]
+    },
+    {
+      "id": "listening",
+      "domain": "listening",
+      "title": "聴解",
+      "groups": [
+        {
+          "label": "問題1",
+          "title": "課題理解",
+          "start": 1,
+          "answers": "321233",
+          "disputed": {
+            "1": ""
+          }
+        },
+        {
+          "label": "問題2",
+          "title": "ポイント理解",
+          "start": 1,
+          "answers": "423323"
+        },
+        {
+          "label": "問題3",
+          "title": "概要理解",
+          "start": 1,
+          "answers": "431"
+        },
+        {
+          "label": "問題4",
+          "title": "発話表現",
+          "start": 1,
+          "answers": "2331"
+        },
+        {
+          "label": "問題5",
+          "title": "即時応答",
+          "start": 1,
+          "answers": "312321212"
+        }
+      ]
+    }
+  ]
+}

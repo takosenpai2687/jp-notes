@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  BookOpen, Compass, Flag, Footprints,
+  BookOpen, Calculator, Compass, Flag, Footprints,
   House, Menu, RefreshCw, ScrollText, Sprout, Sun, UserRound, WifiOff,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -18,6 +18,7 @@ const destinations = [
   { href: "/quiz", label: "语法试炼", japanese: "クイズ", icon: Flag },
   { href: "/notes", label: "笔记森林", japanese: "ノート", icon: BookOpen },
   { href: "/exams", label: "真题远征", japanese: "チャレンジ", icon: ScrollText },
+  { href: "/estimate", label: "考后估分", japanese: "自己採点", icon: Calculator },
   { href: "/vocabulary", label: "单词花园", japanese: "ことば", icon: Sprout },
 ];
 

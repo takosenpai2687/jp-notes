@@ -1,0 +1,200 @@
+{
+  "id": "n2-2026-12",
+  "level": "N2",
+  "session": "2026-12",
+  "status": "ready",
+  "updatedAt": "2026-12-07",
+  "source": {
+    "name": "Uno Japano 解答速報",
+    "url": "https://unojapano.com/answers-jlpt-n2-12-2026/"
+  },
+  "sections": [
+    {
+      "id": "vocabulary",
+      "domain": "vocabulary",
+      "title": "文字・語彙",
+      "groups": [
+        {
+          "label": "問題1",
+          "title": "漢字読み",
+          "start": 1,
+          "answers": "43431",
+          "hints": [
+            "供給（きょうきゅう）",
+            "端（はし）",
+            "幼稚（ようち）",
+            "詰める（つめる）",
+            "弱点（じゃくてん）"
+          ]
+        },
+        {
+          "label": "問題2",
+          "title": "表記",
+          "start": 6,
+          "answers": "21413",
+          "hints": [
+            "駐輪場",
+            "景気",
+            "刺して",
+            "削除",
+            "荒っぽい"
+          ]
+        },
+        {
+          "label": "問題3",
+          "title": "語形成",
+          "start": 11,
+          "answers": "143",
+          "hints": [
+            "副",
+            "食べごたえ",
+            "下"
+          ]
+        },
+        {
+          "label": "問題4",
+          "title": "文脈規定",
+          "start": 14,
+          "answers": "2311324",
+          "hints": [
+            "家が（振動）",
+            "仕事上のパートナー",
+            "できないような（豪華）",
+            "私の（勘違い）",
+            "ことに（抵抗）",
+            "寒すぎて（ぶるぶる）",
+            "予想が（はずれて）"
+          ]
+        },
+        {
+          "label": "問題5",
+          "title": "言い換え類義",
+          "start": 21,
+          "answers": "41312",
+          "hints": [
+            "意欲＝やる気",
+            "取りかかった＝始めた",
+            "練習",
+            "お辞儀をする",
+            "あわい＝薄い"
+          ]
+        },
+        {
+          "label": "問題6",
+          "title": "用法",
+          "start": 26,
+          "answers": "23143",
+          "hints": [
+            "三角形の面積を計算する",
+            "生産の過程",
+            "雪はめったに降らない",
+            "歩道が整備される",
+            "ひもを解く"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grammar",
+      "domain": "grammar",
+      "title": "文法",
+      "groups": [
+        {
+          "label": "問題7",
+          "title": "文の文法1",
+          "start": 31,
+          "answers": "423113422143",
+          "disputed": {
+            "35": "4"
+          }
+        },
+        {
+          "label": "問題8",
+          "title": "文の組み立て",
+          "start": 43,
+          "answers": "21343"
+        },
+        {
+          "label": "問題9",
+          "title": "文章の文法",
+          "start": 48,
+          "answers": "2413"
+        }
+      ]
+    },
+    {
+      "id": "reading",
+      "domain": "reading",
+      "title": "読解",
+      "groups": [
+        {
+          "label": "問題10",
+          "title": "内容理解（短文）",
+          "start": 52,
+          "answers": "31342"
+        },
+        {
+          "label": "問題11",
+          "title": "内容理解（中文）",
+          "start": 57,
+          "answers": "24431432"
+        },
+        {
+          "label": "問題12",
+          "title": "統合理解",
+          "start": 65,
+          "answers": "14"
+        },
+        {
+          "label": "問題13",
+          "title": "主張理解（長文）",
+          "start": 67,
+          "answers": "324"
+        },
+        {
+          "label": "問題14",
+          "title": "情報検索",
+          "start": 70,
+          "answers": "43"
+        }
+      ]
+    },
+    {
+      "id": "listening",
+      "domain": "listening",
+      "title": "聴解",
+      "groups": [
+        {
+          "label": "問題1",
+          "title": "課題理解",
+          "start": 1,
+          "answers": "23142"
+        },
+        {
+          "label": "問題2",
+          "title": "ポイント理解",
+          "start": 1,
+          "answers": "132124"
+        },
+        {
+          "label": "問題3",
+          "title": "概要理解",
+          "start": 1,
+          "answers": "23314"
+        },
+        {
+          "label": "問題4",
+          "title": "即時応答",
+          "start": 1,
+          "answers": "23211333212"
+        },
+        {
+          "label": "問題5",
+          "title": "統合理解",
+          "start": 1,
+          "answers": "343"
+        }
+      ]
+    }
+  ]
+}
