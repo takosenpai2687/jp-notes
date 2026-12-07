@@ -1,17 +1,11 @@
 import { createHash } from "node:crypto";
 import { isLevel } from "./models.ts";
 import { getNoteContentRecords } from "./content.ts";
+import { getLiveNotesForLevel } from "./notes-cdn.ts";
+import type { NoteContent } from "./note-content.ts";
 
-export function getNotesDataResponse(request: Request, requestedLevel?: string) {
-  const params = new URL(request.url).searchParams;
-  const level = requestedLevel;
-  if ([...params].length !== 0 || !level || !isLevel(level)) {
-    return new Response(JSON.stringify({ error: "笔记等级不正确。" }), {
-      status: 404,
-      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
-    });
-  }
-  const payload = JSON.stringify({ notes: getNoteContentRecords(level) });
+function buildNotesResponse(request: Request, notes: NoteContent[]): Response {
+  const payload = JSON.stringify({ notes });
   const etag = `"${createHash("sha256").update(payload).digest("hex")}"`;
   const headers = {
     "Cache-Control": "public, max-age=0, must-revalidate",
@@ -24,4 +18,28 @@ export function getNotesDataResponse(request: Request, requestedLevel?: string) 
     return new Response(null, { status: 304, headers });
   }
   return new Response(payload, { headers });
+}
+
+function invalidLevelResponse() {
+  return new Response(JSON.stringify({ error: "笔记等级不正确。" }), {
+    status: 404,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+export function getNotesDataResponse(request: Request, requestedLevel?: string) {
+  const params = new URL(request.url).searchParams;
+  if ([...params].length !== 0 || !requestedLevel || !isLevel(requestedLevel)) {
+    return invalidLevelResponse();
+  }
+  return buildNotesResponse(request, getNoteContentRecords(requestedLevel));
+}
+
+export async function getLiveNotesDataResponse(request: Request, requestedLevel?: string) {
+  const params = new URL(request.url).searchParams;
+  if ([...params].length !== 0 || !requestedLevel || !isLevel(requestedLevel)) {
+    return invalidLevelResponse();
+  }
+  const notes = await getLiveNotesForLevel(requestedLevel, request.headers);
+  return buildNotesResponse(request, notes);
 }

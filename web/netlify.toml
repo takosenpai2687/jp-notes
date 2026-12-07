@@ -1,8 +1,8 @@
 [build]
   command = "npm run build"
   publish = ".next"
-  # Trigger builds for web/ and external learning sources, but skip README/docs-only edits.
-  ignore = "git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- ':(top)web' ':(top,exclude)web/README.md' ':(top,exclude)web/docs' ':(top)notes/raw' ':(top)quiz' ':(top)exams/jlpt'"
+  # Trigger builds for web/, quizzes, and exams; skip notes/raw (synced to CDN by GitHub Actions) and docs.
+  ignore = "git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- ':(top)web' ':(top,exclude)web/README.md' ':(top,exclude)web/docs' ':(top)quiz' ':(top)exams/jlpt'"
 
 [build.environment]
   NODE_VERSION = "24"

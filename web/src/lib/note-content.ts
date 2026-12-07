@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { levels } from "./models";
+import { levels } from "./models.ts";
 
 export const noteContentSchema = z.object({
   id: z.string().min(1),

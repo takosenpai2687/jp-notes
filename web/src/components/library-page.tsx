@@ -1,6 +1,8 @@
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { getCatalog, getNote } from "@/lib/content";
+import { getCatalog } from "@/lib/content";
 import { isLevel } from "@/lib/models";
+import { getLiveNotesForLevel } from "@/lib/notes-cdn";
 import { Library } from "./library";
 import type { Section } from "./library";
 
@@ -9,16 +11,24 @@ export async function LibraryPage({ section, searchParams }: {
 }) {
   const { level = "N5", note: noteId } = await searchParams;
   if (typeof level !== "string" || !isLevel(level)) notFound();
-  const fullCatalog = getCatalog();
-  const levelCatalog = {
-    notes: section === "notes" ? fullCatalog.notes.filter((note) => note.level === level) : [],
-    quizzes: section === "quiz" ? fullCatalog.quizzes.filter((quiz) => quiz.level === level) : [],
-  };
-  if (section !== "notes") return <Library key={`${section}-${level}`} section={section} level={level} catalog={levelCatalog} />;
+  if (section !== "notes") {
+    const fullCatalog = getCatalog();
+    const levelCatalog = {
+      notes: [],
+      quizzes: section === "quiz" ? fullCatalog.quizzes.filter((quiz) => quiz.level === level) : [],
+    };
+    return <Library key={`${section}-${level}`} section={section} level={level} catalog={levelCatalog} />;
+  }
   if (noteId !== undefined && typeof noteId !== "string") notFound();
-  const selectedId = noteId ?? levelCatalog.notes[0]?.id;
-  const note = selectedId ? getNote(selectedId) : undefined;
-  if (selectedId && (!note || note.level !== level)) notFound();
+  const liveNotes = await getLiveNotesForLevel(level, await headers());
+  const levelCatalog = {
+    notes: liveNotes.map(({ id, title, level, no, filename, minutes, excerpt, quizId }) =>
+      ({ id, title, level, no, filename, minutes, excerpt, quizId })),
+    quizzes: [],
+  };
+  const selectedId = noteId ?? liveNotes[0]?.id;
+  const note = selectedId ? liveNotes.find((item) => item.id === selectedId) : undefined;
+  if (selectedId && !note) notFound();
   return <Library key={`notes-${level}`} section="notes" level={level} catalog={levelCatalog}
     selectedNoteId={note?.id} initialNote={note} />;
 }
