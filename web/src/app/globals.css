@@ -3325,8 +3325,7 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
   border-radius: 4px;
   background: repeating-linear-gradient(135deg, rgba(150, 101, 15, 0.5) 0 3px, rgba(150, 101, 15, 0.16) 3px 6px);
 }
-.estimate-domains { padding-bottom: 18px; border-bottom: 1px solid #ebe0cf; }
-.estimate-sheet { padding-top: 18px; }
+.estimate-domains { padding-bottom: 4px; }
 .estimate-legend { display: flex; flex-wrap: wrap; gap: 8px; }
 .estimate-chip {
   display: inline-flex;
@@ -3368,7 +3367,6 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 .estimate-cell-group strong { font-size: 13px; font-weight: 800; color: #1e313e; }
 .estimate-cell-group small { margin-left: 6px; font-size: 11px; color: #7a8b97; }
 .estimate-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.estimate-stamp-inline { display: none; }
 .estimate-cell-wrong { color: #b84836; }
 .estimate-table .estimate-cell-score { width: 100px; padding-right: 0; text-align: right; white-space: nowrap; font-size: 12.5px; color: #7a8b97; }
 .estimate-cell-score strong { font-size: 15px; font-weight: 850; color: #1e313e; }
@@ -3391,17 +3389,15 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
   .estimate-bar-actions .button { flex: 1; justify-content: center; }
 
   /* Portrait score notice: the saved poster follows this layout on phones. */
-  .estimate-result .exam-cert-header { gap: 0; padding-bottom: 14px; }
+  .estimate-result .exam-cert-header { flex-direction: row; align-items: flex-start; gap: 12px; padding-bottom: 14px; }
   .estimate-result .exam-cert-doc-ja { letter-spacing: 0.06em; }
-  .estimate-result .exam-cert-stamp-col { display: none; }
+  .estimate-result .exam-cert-stamp-col { width: auto; justify-content: flex-end; }
+  .estimate-result .exam-result-stamp { width: 70px; height: 70px; border-width: 3px; }
+  .estimate-result .exam-result-stamp strong { font-size: 11px; }
+  .estimate-result .exam-result-stamp small { font-size: 9px; margin-top: 2px; }
   .estimate-result .exam-cert-exam-line h1 { font-size: clamp(16px, 4.9vw, 19px); }
-  .estimate-result .exam-cert-mode { padding-left: 0; border-left: 0; }
-  .estimate-result .exam-cert-verdict { font-size: 13px; }
   .estimate-result .exam-cert-ledger { gap: 12px; padding: 14px 0; }
-  .estimate-result .exam-cert-hero-score { position: relative; padding-bottom: 12px; }
-  .estimate-stamp-inline { display: flex; position: absolute; top: -2px; right: 2px; width: 70px; height: 70px; border-width: 3px; }
-  .estimate-stamp-inline strong { font-size: 11px; }
-  .estimate-stamp-inline small { font-size: 9px; margin-top: 2px; }
+  .estimate-result .exam-cert-hero-score { padding-bottom: 12px; }
   .estimate-result .exam-cert-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
   .estimate-result .exam-cert-metrics > div { padding-left: 10px; border-left: 1px solid #f0e6d8; }
   .estimate-result .exam-cert-metrics > div:first-child { padding-left: 0; border-left: none; }
@@ -3413,11 +3409,8 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
   .estimate-result .exam-bucket-meta strong { font-size: 13px; }
   .estimate-result .exam-bucket-score { text-align: right; line-height: 1; }
   .estimate-result .exam-bucket-score small { font-size: 11px; }
-  .estimate-result .exam-cert-domains { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 12px 0 14px; }
-  .estimate-result .exam-cert-domain-cell { padding: 0 0 0 10px; border-left: 1px solid #ebe0cf; }
-  .estimate-result .exam-cert-domain-cell:first-child { padding-left: 0; border-left: none; }
-  .estimate-result .exam-cert-domain-val { flex-direction: column; align-items: flex-start; gap: 0; }
-  .estimate-sheet { padding-top: 14px; }
+  .estimate-result .exam-cert-domains { padding: 14px 0 2px; }
+  .estimate-sheet { padding: 16px 14px; }
   .estimate-table, .estimate-table tbody, .estimate-table tfoot { display: block; }
   .estimate-table thead { display: none; }
   .estimate-table tbody tr {

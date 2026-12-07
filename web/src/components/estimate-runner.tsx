@@ -31,17 +31,6 @@ function rangeText(range: EstimateRange) {
   return range.low === range.high ? String(range.mid) : `${range.low}–${range.high}`;
 }
 
-function headline(result: EstimateResult) {
-  if (result.verdict === "passed") {
-    return result.nearLine
-      ? "估算已过合格线，但离线不远，正式成绩可能有出入"
-      : "即使不确定的题全算错，总分与各单科也都过线";
-  }
-  if (result.verdict === "borderline") return "能否合格，取决于那些不确定的题";
-  if (result.score.high >= result.passTotal) return "总分够了，但有单科未达最低基准分";
-  return result.nearLine ? "估算略低于合格线，差距不大，等正式成绩揭晓" : "这次估算未达合格线，复盘弱项后再出发";
-}
-
 const subscribe = () => () => {};
 
 function readLegacyMarks(answerKey: AnswerKey): EstimateMarks {
@@ -310,14 +299,11 @@ function EstimateReport({ answerKey, title, result, questions, markOf, saveStatu
             <div className="exam-cert-title-col">
               <div className="exam-cert-kicker">
                 <span className="exam-cert-doc-ja" lang="ja">日本語能力試験 · 自己採点成績通知書</span>
-                <span className="exam-cert-meta-tag" lang="ja">おつかれさまでした</span>
               </div>
               <div className="exam-cert-exam-line">
                 <span className="exam-cert-level">{answerKey.level}</span>
-                <h1>{formatEstimateSession(answerKey.session)} JLPT 正式考试</h1>
-                <span className="exam-cert-mode">解答速報对答案</span>
+                <h1>{formatEstimateSession(answerKey.session)} JLPT</h1>
               </div>
-              <p className="exam-cert-verdict">{headline(result)}</p>
             </div>
             <div className="exam-cert-stamp-col">
               <div className={`exam-result-stamp estimate-stamp ${stamp.tone}`}>
@@ -329,18 +315,14 @@ function EstimateReport({ answerKey, title, result, questions, markOf, saveStatu
 
           <div className="exam-cert-ledger">
             <div className="exam-cert-hero-score">
-              <span className="exam-cert-label">参考估算总分</span>
-              <div className={`exam-result-stamp estimate-stamp estimate-stamp-inline ${stamp.tone}`} aria-hidden="true">
-                <strong lang="ja">{stamp.text}</strong>
-                <small>{answerKey.level} · {answerKey.session.replace("-", ".")}</small>
-              </div>
+              <span className="exam-cert-label">估算总分</span>
               <div className="exam-cert-big-num">
                 <strong>{result.score.mid}</strong>
                 <span className="exam-cert-denom">/ {result.totalMax}</span>
               </div>
               <span className="exam-cert-sub">
-                {hasRange && <>浮动区间 <b>{rangeText(result.score)}</b> · </>}
-                合格线 ≥ {result.passTotal} · 正确率 <b>{result.percent}%</b>
+                {hasRange && <>区间 <b>{rangeText(result.score)}</b> · </>}
+                合格线 {result.passTotal} · 正确率 <b>{result.percent}%</b>
               </span>
             </div>
             <dl className="exam-cert-metrics">
@@ -353,10 +335,7 @@ function EstimateReport({ answerKey, title, result, questions, markOf, saveStatu
 
           <div className="exam-cert-section">
             <div className="exam-cert-section-head">
-              <span className="exam-cert-label">得点区分別成績（单项基准分校验）</span>
-              <span className="exam-cert-pass-note">
-                须同时满足：{result.buckets.map((bucket) => `${bucket.labelZh} ≥ ${bucket.passMin}`).join(" · ")}
-              </span>
+              <span className="exam-cert-label">得点区分</span>
             </div>
             <div className="exam-buckets-ledger">
               {result.buckets.map((bucket) => {
@@ -383,7 +362,7 @@ function EstimateReport({ answerKey, title, result, questions, markOf, saveStatu
                     <div className="exam-bucket-score">
                       <strong>{bucket.mid}</strong>
                       <small>
-                        / {bucket.max}（{bucket.low !== bucket.high ? `区间 ${rangeText(bucket)} · ` : ""}基准 {bucket.passMin}）
+                        / {bucket.max}（{bucket.low !== bucket.high ? `${rangeText(bucket)} · ` : ""}基准 {bucket.passMin}）
                       </small>
                     </div>
                   </div>
@@ -410,75 +389,10 @@ function EstimateReport({ answerKey, title, result, questions, markOf, saveStatu
             })}
           </div>
 
-          <div className="estimate-sheet">
-            <div className="exam-cert-section-head">
-              <span className="exam-cert-label">全卷答题卡（题号与对错）</span>
-              <span className="estimate-legend">
-                {estimateMarks.map((mark) => (
-                  <span key={mark} className={`estimate-chip is-${mark}`}><i>{markMeta[mark].symbol}</i>{markMeta[mark].label}</span>
-                ))}
-              </span>
-            </div>
-            <div className="estimate-table-wrap">
-              <table className="estimate-table">
-                <thead>
-                  <tr>
-                    <th scope="col">科目</th><th scope="col">大题</th><th scope="col">题号 · 对错</th>
-                    <th scope="col" className="is-right">答对</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {answerKey.sections.flatMap((section) =>
-                    section.groups.map((group, groupIndex) => {
-                      const groupQuestions = questions.filter((q) => q.sectionId === section.id && q.groupIndex === groupIndex);
-                      const tally = result.groups.find((item) => item.sectionId === section.id && item.groupIndex === groupIndex)!;
-                      const percent = Math.round((tally.correct / tally.total) * 100);
-                      return (
-                        <tr key={`${section.id}-${groupIndex}`} className={groupIndex === 0 ? "is-section-start" : undefined}>
-                          {groupIndex === 0 && (
-                            <th className="estimate-cell-section" rowSpan={section.groups.length} scope="rowgroup" lang="ja">{section.title}</th>
-                          )}
-                          <th className="estimate-cell-group" scope="row" lang="ja">
-                            <strong>{group.label}</strong><small>{group.title}</small>
-                          </th>
-                          <td className="estimate-cell-chips">
-                            <div className="estimate-chips">
-                              {groupQuestions.map((question) => {
-                                const mark = markOf(question);
-                                return (
-                                  <span key={question.key} className={`estimate-chip is-${mark}`} title={`第 ${question.number} 题 ${markMeta[mark].label}`}>
-                                    <b>{question.number}</b><i>{markMeta[mark].symbol}</i>
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          </td>
-                          <td className="estimate-cell-score">
-                            <strong>{tally.correct}</strong>/{tally.total}
-                            <span className={percent >= 70 ? "is-good" : percent >= 50 ? "is-mid" : "is-low"}>{percent}%</span>
-                          </td>
-                        </tr>
-                      );
-                    }))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td colSpan={3}>
-                      合计 {result.total} 题 · <span className="estimate-cell-wrong">错 {result.wrong}{result.unsure > 0 ? ` · 不确定 ${result.unsure}` : ""}</span>
-                    </td>
-                    <td className="estimate-cell-score">{result.correct}/{result.total} · {result.percent}%</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-
           <p className="exam-cert-footnote">
-            ※ 参考估算分按各得点区分的正确率等比换算；「不确定」的题全算错为区间下限、全算对为上限、各算一半为估算值。
-            JLPT 官方采用 IRT 尺度分，本结果仅供参考。<br />
-            ※ 对错依据 {answerKey.source.name}（非官方答案，更新于 {answerKey.updatedAt}）与本人自报。
+            ※ 按各得点区分正确率等比估算，仅供参考 · 依据 {answerKey.source.name}（{answerKey.updatedAt}）
           </p>
-          <div className="estimate-brand"><span>TAKO-JP</span><span>{title} · 自己採点</span></div>
+          <div className="estimate-brand"><span>TAKO-JP</span><span>{title}</span></div>
         </div>
       </div>
 
@@ -505,6 +419,69 @@ function EstimateReport({ answerKey, title, result, questions, markOf, saveStatu
           ? `你有 ${result.unsure} 题标为不确定：想起来之后回去改成「对」或「错」，区间会收窄。`
           : "所有题都已确认，估算值不再有浮动区间。"}
       </p>
+
+      <div className="exam-report-panel estimate-sheet">
+        <div className="exam-cert-section-head">
+          <span className="exam-cert-label">答题明细</span>
+          <span className="estimate-legend">
+            {estimateMarks.map((mark) => (
+              <span key={mark} className={`estimate-chip is-${mark}`}><i>{markMeta[mark].symbol}</i>{markMeta[mark].label}</span>
+            ))}
+          </span>
+        </div>
+        <div className="estimate-table-wrap">
+          <table className="estimate-table">
+            <thead>
+              <tr>
+                <th scope="col">科目</th><th scope="col">大题</th><th scope="col">题号 · 对错</th>
+                <th scope="col" className="is-right">答对</th>
+              </tr>
+            </thead>
+            <tbody>
+              {answerKey.sections.flatMap((section) =>
+                section.groups.map((group, groupIndex) => {
+                  const groupQuestions = questions.filter((q) => q.sectionId === section.id && q.groupIndex === groupIndex);
+                  const tally = result.groups.find((item) => item.sectionId === section.id && item.groupIndex === groupIndex)!;
+                  const percent = Math.round((tally.correct / tally.total) * 100);
+                  return (
+                    <tr key={`${section.id}-${groupIndex}`} className={groupIndex === 0 ? "is-section-start" : undefined}>
+                      {groupIndex === 0 && (
+                        <th className="estimate-cell-section" rowSpan={section.groups.length} scope="rowgroup" lang="ja">{section.title}</th>
+                      )}
+                      <th className="estimate-cell-group" scope="row" lang="ja">
+                        <strong>{group.label}</strong><small>{group.title}</small>
+                      </th>
+                      <td className="estimate-cell-chips">
+                        <div className="estimate-chips">
+                          {groupQuestions.map((question) => {
+                            const mark = markOf(question);
+                            return (
+                              <span key={question.key} className={`estimate-chip is-${mark}`} title={`第 ${question.number} 题 ${markMeta[mark].label}`}>
+                                <b>{question.number}</b><i>{markMeta[mark].symbol}</i>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </td>
+                      <td className="estimate-cell-score">
+                        <strong>{tally.correct}</strong>/{tally.total}
+                        <span className={percent >= 70 ? "is-good" : percent >= 50 ? "is-mid" : "is-low"}>{percent}%</span>
+                      </td>
+                    </tr>
+                  );
+                }))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={3}>
+                  合计 {result.total} 题 · <span className="estimate-cell-wrong">错 {result.wrong}{result.unsure > 0 ? ` · 不确定 ${result.unsure}` : ""}</span>
+                </td>
+                <td className="estimate-cell-score">{result.correct}/{result.total} · {result.percent}%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
     </section>
   );
 }
