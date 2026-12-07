@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { loadContent } from "@/lib/content";
-import { loadProgress, saveAttempt, saveExamAttempt, saveRead, saveVocabularyAttempt, transaction } from "@/lib/database";
+import { loadProgress, saveAttempt, saveEstimateRecord, saveExamAttempt, saveRead, saveVocabularyAttempt, transaction } from "@/lib/database";
+import { getAnswerKey } from "@/lib/estimates";
+import { buildEstimateRecord } from "@/lib/estimate-models";
+import type { EstimateRecordInput } from "@/lib/estimate-models";
 import { getExamPaper } from "@/lib/exams";
 import { gradeExam } from "@/lib/exam-models";
 import type { ExamAttemptInput } from "@/lib/exam-models";
@@ -37,6 +40,12 @@ function checkedExamAttempt(input: ExamAttemptInput) {
   try { return gradeExam(paper, input); }
   catch (error) { throw new HttpError(409, error instanceof Error ? error.message : "真题版本不一致。"); }
 }
+function checkedEstimate(input: EstimateRecordInput) {
+  const key = getAnswerKey(input.keyId);
+  if (!key || key.status !== "ready") throw new HttpError(404, "这场考试的答案已不在列表中，估分记录仍保留在本机。");
+  if (Date.parse(input.updatedAt) > Date.now() + 300_000) throw new HttpError(400, "估分时间不正确，请检查设备时钟。");
+  return buildEstimateRecord(key, input);
+}
 export async function GET() {
   try { return NextResponse.json(await loadProgress((await requireUser()).id), { headers: { "Cache-Control": "no-store" } }); }
   catch (error) { return apiError(error); }
@@ -50,6 +59,9 @@ export async function POST(request: Request) {
     }
     if (command.type === "exam") {
       return NextResponse.json({ attempt: await saveExamAttempt(user.id, checkedExamAttempt(command.attempt)) });
+    }
+    if (command.type === "estimate") {
+      return NextResponse.json({ estimate: await saveEstimateRecord(user.id, checkedEstimate(command.estimate)) });
     }
     const content = loadContent();
     const quizzes = new Map(content.quizzes.map((quiz) => [quiz.id, quiz]));
@@ -109,6 +121,19 @@ export async function POST(request: Request) {
         } catch (error) {
           if (!(error instanceof HttpError)) throw error;
           rejected.push(`${input.examId}：${error.message}`);
+        }
+      }
+      const estimateTimes = new Map(progress.estimates.map((record) => [record.keyId, record.updatedAt]));
+      for (const input of command.estimates) {
+        const existing = estimateTimes.get(input.keyId);
+        if (existing && existing >= input.updatedAt) continue;
+        try {
+          await saveEstimateRecord(user.id, checkedEstimate(input), client);
+          estimateTimes.set(input.keyId, input.updatedAt);
+          imported++;
+        } catch (error) {
+          if (!(error instanceof HttpError)) throw error;
+          rejected.push(`${input.keyId}：${error.message}`);
         }
       }
     });

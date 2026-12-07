@@ -6,13 +6,13 @@ import { motion } from "motion/react";
 import { ArrowRight, Calculator, CircleHelp, Hourglass } from "lucide-react";
 import { useApp } from "./app-provider";
 import { Arrival, CloudFriend, EmptyState } from "./ui";
-import { levels } from "@/lib/models";
+import { formatDate, levels } from "@/lib/models";
 import type { Level } from "@/lib/models";
 import { estimateScoring, formatEstimateSession } from "@/lib/estimate-models";
 import type { AnswerKeySummary } from "@/lib/estimate-models";
 
 export function EstimateHub({ level, keys }: { level: Level; keys: AnswerKeySummary[] }) {
-  const { setPreferredLevel } = useApp();
+  const { progress, setPreferredLevel } = useApp();
   const levelKeys = keys.filter((key) => key.level === level);
   const scoring = estimateScoring[level];
 
@@ -62,6 +62,7 @@ export function EstimateHub({ level, keys }: { level: Level; keys: AnswerKeySumm
         <div className="estimate-session-list">
           {levelKeys.map((key) => {
             const ready = key.status === "ready";
+            const saved = progress.estimates.find((record) => record.keyId === key.id);
             return (
               <article key={key.id} className={`estimate-session-card${ready ? "" : " is-pending"}`}>
                 <div className="estimate-session-main">
@@ -81,10 +82,18 @@ export function EstimateHub({ level, keys }: { level: Level; keys: AnswerKeySumm
                     <span>更新于 {key.updatedAt}</span>
                   </p>
                   {key.notice && <p className="estimate-session-notice">{key.notice}</p>}
+                  {ready && saved && (
+                    <p className="estimate-session-saved">
+                      我的估分 <strong>{saved.score.mid}</strong> / {saved.totalMax}
+                      {saved.score.low !== saved.score.high && `（区间 ${saved.score.low}–${saved.score.high}）`}
+                      {" · "}对 {saved.correct} 错 {saved.wrong}{saved.unsure > 0 && ` 不确定 ${saved.unsure}`}
+                      {" · "}{formatDate(saved.updatedAt)}
+                    </p>
+                  )}
                 </div>
                 {ready ? (
                   <Link href={`/estimate/${key.id}`} prefetch={false} className="button primary exam-btn-warm">
-                    开始估分 <ArrowRight size={16} />
+                    {saved ? "查看 / 修改" : "开始估分"} <ArrowRight size={16} />
                   </Link>
                 ) : (
                   <span className="estimate-session-wait"><Hourglass size={15} /> 敬请期待</span>

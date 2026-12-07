@@ -7,6 +7,8 @@ import { vocabularyAttemptSchema } from "./vocabulary-models.ts";
 import type { VocabularyAttempt } from "./vocabulary-models.ts";
 import { examAttemptSchema } from "./exam-models.ts";
 import type { ExamAttempt } from "./exam-models.ts";
+import { estimateRecordSchema } from "./estimate-models.ts";
+import type { EstimateRecord } from "./estimate-models.ts";
 
 export interface DatabaseClient {
   query<Row extends QueryResultRow = QueryResultRow>(sql: string, values?: unknown[]): Promise<{ rows: Row[] }>;
@@ -131,18 +133,32 @@ export async function saveExamAttempt(userId: string, attempt: ExamAttempt, clie
   if (!rows[0]) throw new Error("Saved exam attempt could not be read back.");
   return examAttemptSchema.parse(JSON.parse(rows[0].payload));
 }
+// One record per answer key; an older write never replaces a newer one. Returns what is stored afterwards.
+export async function saveEstimateRecord(userId: string, record: EstimateRecord, client: DatabaseClient = database().pool) {
+  await client.query(`INSERT INTO estimate_records (user_id, key_id, updated_at, payload) VALUES ($1, $2, $3, $4)
+    ON CONFLICT (user_id, key_id) DO UPDATE SET updated_at = EXCLUDED.updated_at, payload = EXCLUDED.payload
+    WHERE EXCLUDED.updated_at > estimate_records.updated_at`,
+  [userId, record.keyId, record.updatedAt, JSON.stringify(record)]);
+  const { rows } = await client.query<{ payload: string }>(
+    "SELECT payload FROM estimate_records WHERE user_id = $1 AND key_id = $2", [userId, record.keyId],
+  );
+  if (!rows[0]) throw new Error("Saved estimate record could not be read back.");
+  return estimateRecordSchema.parse(JSON.parse(rows[0].payload));
+}
 export async function loadProgress(userId: string, client: DatabaseClient = database().pool): Promise<Progress> {
-  const [attempts, reads, vocabulary, exams] = await Promise.all([
+  const [attempts, reads, vocabulary, exams, estimates] = await Promise.all([
     client.query<{ payload: string }>("SELECT payload FROM attempts WHERE user_id = $1 ORDER BY completed_at DESC", [userId]),
     client.query<{ note_id: string; read_at: string }>("SELECT note_id, read_at FROM note_reads WHERE user_id = $1 ORDER BY read_at DESC", [userId]),
     client.query<{ payload: string }>("SELECT payload FROM vocabulary_attempts WHERE user_id = $1 ORDER BY completed_at DESC", [userId]),
     client.query<{ payload: string }>("SELECT payload FROM exam_attempts WHERE user_id = $1 ORDER BY completed_at DESC", [userId]),
+    client.query<{ payload: string }>("SELECT payload FROM estimate_records WHERE user_id = $1 ORDER BY updated_at DESC", [userId]),
   ]);
   return {
     attempts: attempts.rows.map((row) => attemptSchema.parse(JSON.parse(row.payload))),
     reads: reads.rows.map((row) => ({ noteId: row.note_id, readAt: row.read_at })),
     vocabularyAttempts: vocabulary.rows.map((row) => vocabularyAttemptSchema.parse(JSON.parse(row.payload))),
     examAttempts: exams.rows.map((row) => examAttemptSchema.parse(JSON.parse(row.payload))),
+    estimates: estimates.rows.map((row) => estimateRecordSchema.parse(JSON.parse(row.payload))),
   };
 }
 export async function transaction<T>(job: (client: DatabaseClient) => Promise<T>): Promise<T> {

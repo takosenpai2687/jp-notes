@@ -2,6 +2,7 @@ import { z } from "zod";
 import { vocabularyAttemptInputSchema, vocabularyAttemptSchema } from "./vocabulary-models.ts";
 import { examAttemptInputSchema, examAttemptSchema } from "./exam-models.ts";
 import type { ExamAttempt, ExamSummary } from "./exam-models.ts";
+import { estimateRecordInputSchema, estimateRecordSchema, mergeEstimateRecords } from "./estimate-models.ts";
 
 export const levels = ["N5", "N4", "N3", "N2", "N1"] as const;
 export type Level = (typeof levels)[number];
@@ -100,9 +101,10 @@ export const progressSchema = z.object({
   reads: z.array(readSchema),
   vocabularyAttempts: z.array(vocabularyAttemptSchema).default([]),
   examAttempts: z.array(examAttemptSchema).default([]),
+  estimates: z.array(estimateRecordSchema).default([]),
 });
 export type Progress = z.infer<typeof progressSchema>;
-export const emptyProgress = (): Progress => ({ attempts: [], reads: [], vocabularyAttempts: [], examAttempts: [] });
+export const emptyProgress = (): Progress => ({ attempts: [], reads: [], vocabularyAttempts: [], examAttempts: [], estimates: [] });
 
 export const credentialsSchema = z.object({
   username: z.string().trim().normalize().min(3, "用户名至少 3 个字符")
@@ -115,12 +117,14 @@ export const progressCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("read"), read: readSchema }),
   z.object({ type: z.literal("vocabulary"), attempt: vocabularyAttemptInputSchema }),
   z.object({ type: z.literal("exam"), attempt: examAttemptInputSchema }),
+  z.object({ type: z.literal("estimate"), estimate: estimateRecordInputSchema }),
   z.object({
     type: z.literal("import"),
     attempts: z.array(attemptInputSchema).max(200),
     reads: z.array(readSchema).max(200),
     vocabularyAttempts: z.array(vocabularyAttemptInputSchema).max(200).default([]),
     examAttempts: z.array(examAttemptInputSchema).max(200).default([]),
+    estimates: z.array(estimateRecordInputSchema).max(200).default([]),
   }),
 ]);
 
@@ -147,10 +151,9 @@ export function gradeQuiz(quiz: Quiz, input: AttemptInput): Attempt {
   };
 }
 
-export function mergeProgress(
-  a: Omit<Progress, "vocabularyAttempts" | "examAttempts"> & Partial<Pick<Progress, "vocabularyAttempts" | "examAttempts">>,
-  b: Omit<Progress, "vocabularyAttempts" | "examAttempts"> & Partial<Pick<Progress, "vocabularyAttempts" | "examAttempts">>,
-): Progress {
+type ProgressPart = Pick<Progress, "attempts" | "reads"> & Partial<Progress>;
+
+export function mergeProgress(a: ProgressPart, b: ProgressPart): Progress {
   const attempts = new Map(a.attempts.map((attempt) => [attempt.id, attempt]));
   for (const attempt of b.attempts) {
     if (!attempts.has(attempt.id)) attempts.set(attempt.id, attempt);
@@ -173,6 +176,7 @@ export function mergeProgress(
     reads: [...reads.values()].sort((x, y) => y.readAt.localeCompare(x.readAt)),
     vocabularyAttempts: [...vocabulary.values()].sort((x, y) => y.completedAt.localeCompare(x.completedAt)),
     examAttempts: [...exams.values()].sort((x, y) => y.completedAt.localeCompare(x.completedAt)),
+    estimates: mergeEstimateRecords(a.estimates ?? [], b.estimates ?? []),
   };
 }
 

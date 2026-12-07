@@ -9,6 +9,7 @@ import { formatDate, formatDuration, levels } from "@/lib/models";
 import type { Level } from "@/lib/models";
 import { vocabularyFingerprints, vocabularyLevels } from "@/lib/vocabulary-models";
 import type { VocabularyLevel } from "@/lib/vocabulary-models";
+import { formatEstimateSession } from "@/lib/estimate-models";
 
 function isVocabularyLevel(value: string): value is VocabularyLevel {
   return (vocabularyLevels as readonly string[]).includes(value);
@@ -59,7 +60,7 @@ function loadVocabularyLabels(level: VocabularyLevel, cnCdnBaseUrl?: string): Pr
 
 export function Records({ notes }: { notes: RecordNoteSummary[] }) {
   const { user, progress, loading, error, openAuth, cnCdnBaseUrl } = useApp();
-  const [tab, setTab] = useState<"attempts" | "exams" | "reads">("attempts");
+  const [tab, setTab] = useState<"attempts" | "exams" | "estimates" | "reads">("attempts");
   const [level, setLevel] = useState("all");
   const [visible, setVisible] = useState(20);
   const [visibleVocabulary, setVisibleVocabulary] = useState(20);
@@ -98,8 +99,10 @@ export function Records({ notes }: { notes: RecordNoteSummary[] }) {
   const average = totalQuestions ? Math.round(totalCorrect / totalQuestions * 100) : null;
   const attempts = progress.attempts.filter((attempt) => level === "all" || attempt.level === level);
   const examAttempts = (progress.examAttempts ?? []).filter((attempt) => level === "all" || attempt.level === level);
+  const estimates = progress.estimates.filter((record) => level === "all" || record.level === level);
   const reads = progress.reads.map((read) => ({ ...read, note: notes.find((note) => note.id === read.noteId) }))
     .filter((read) => level === "all" || read.note?.level === level);
+  const tabItems = tab === "attempts" ? attempts : tab === "exams" ? examAttempts : tab === "estimates" ? estimates : reads;
   const dates = Array.from({ length: 7 }, (_, index) => {
     const date = new Date();
     date.setHours(0, 0, 0, 0);
@@ -156,14 +159,15 @@ export function Records({ notes }: { notes: RecordNoteSummary[] }) {
         <div className="filter-pills">
           <button className={tab === "attempts" ? "selected" : ""} onClick={() => { setTab("attempts"); setVisible(20); }}>语法试炼 <span>{attempts.length}</span></button>
           <button className={tab === "exams" ? "selected" : ""} onClick={() => { setTab("exams"); setVisible(20); }}>真题远征 <span>{examAttempts.length}</span></button>
+          <button className={tab === "estimates" ? "selected" : ""} onClick={() => { setTab("estimates"); setVisible(20); }}>考后估分 <span>{estimates.length}</span></button>
           <button className={tab === "reads" ? "selected" : ""} onClick={() => { setTab("reads"); setVisible(20); }}>历史阅读足迹 <span>{reads.length}</span></button>
         </div>
         <label className="record-level">航线 <select value={level} onChange={(event) => { setLevel(event.target.value); setVisible(20); }}><option value="all">全部等级</option>{levels.map((item) => <option key={item}>{item}</option>)}</select></label>
         <button className="button secondary" onClick={download} disabled={loading || !!error}><Download size={17} /> 导出记录</button>
       </div>
       {loading ? <div className="loading-panel"><span className="loading-cloud" /> 正在整理你的学习足迹…</div> :
-        (tab === "attempts" ? attempts : tab === "exams" ? examAttempts : reads).length === 0 ? <EmptyState title={tab === "attempts" ? "小小的第一步，还在等你" : tab === "exams" ? "还没有留下真题远征印记" : "还没有收藏这片风景"} action={<Link className="button primary" href={tab === "attempts" ? "/quiz" : tab === "exams" ? "/exams" : "/notes"} prefetch={false}>现在去探索 <ArrowRight size={16} /></Link>}>
-          {error ? "记录服务尚未同步成功，请先重试上方的同步操作。" : tab === "attempts" ? "完成一份测验后，成绩、用时和日期会出现在这里。" : tab === "exams" ? "完成一次真题全真远征或分部训练后，估算分、各域正确率与印章会记录在这里。" : "暂无历史笔记阅读记录。"}
+        tabItems.length === 0 ? <EmptyState title={tab === "attempts" ? "小小的第一步，还在等你" : tab === "exams" ? "还没有留下真题远征印记" : tab === "estimates" ? "还没有考后估分记录" : "还没有收藏这片风景"} action={<Link className="button primary" href={tab === "attempts" ? "/quiz" : tab === "exams" ? "/exams" : tab === "estimates" ? "/estimate" : "/notes"} prefetch={false}>现在去探索 <ArrowRight size={16} /></Link>}>
+          {error ? "记录服务尚未同步成功，请先重试上方的同步操作。" : tab === "attempts" ? "完成一份测验后，成绩、用时和日期会出现在这里。" : tab === "exams" ? "完成一次真题全真远征或分部训练后，估算分、各域正确率与印章会记录在这里。" : tab === "estimates" ? "正式考试后对一遍解答速報，估算分和对错情况会记录在这里。" : "暂无历史笔记阅读记录。"}
         </EmptyState> : <div className="records-list">
           {tab === "attempts" ? attempts.slice(0, visible).map((attempt) => <article className="record-row" key={attempt.id}>
             <span className={`score-medallion ${attempt.percent >= 80 ? "high-score" : ""}`}>{attempt.percent}<small>%</small></span>
@@ -198,12 +202,26 @@ export function Records({ notes }: { notes: RecordNoteSummary[] }) {
                 再考
               </Link>
             </div>
+          </article>) : tab === "estimates" ? estimates.slice(0, visible).map((record) => <article className="record-row record-row-exam" key={record.keyId}>
+            <span className={`score-medallion ${record.verdict === "passed" ? "high-score" : ""}`}>{record.score.mid}<small>分</small></span>
+            <div className="record-row-main">
+              <h2>{formatEstimateSession(record.session)} JLPT 正式考试 <span>{record.level} · 自己採点</span></h2>
+              <p><Clock3 size={13} /> {formatDate(record.updatedAt)}</p>
+            </div>
+            <div className="record-breakdown">
+              <strong>{record.correct} / {record.total} 正确 · 错 {record.wrong}{record.unsure > 0 ? ` · 不确定 ${record.unsure}` : ""}</strong>
+              <span>
+                {record.score.low !== record.score.high ? `估分区间 ${record.score.low}–${record.score.high} · ` : ""}
+                {record.verdict === "passed" ? `估算已过合格线（≥${record.passTotal}）` : record.verdict === "borderline" ? `能否过线取决于不确定的题（≥${record.passTotal}）` : `估算未达合格条件（总分 ≥${record.passTotal}）`}
+              </span>
+            </div>
+            <Link href={`/estimate/${record.keyId}`} prefetch={false} className="record-retry">查看成绩单 <ArrowRight size={16} /></Link>
           </article>) : reads.slice(0, visible).map((read) => <article key={read.noteId} className="record-row">
             <span className="score-medallion high-score"><Check size={23} /></span><div className="record-row-main"><h2>{read.note?.title ?? "已归档笔记"} <span>{read.note?.level}</span></h2><p>读懂于 {formatDate(read.readAt)}</p></div>
             {read.note ? <Link className="record-retry" href={`/notes/${read.noteId}`} prefetch={false}>再读一遍 <ArrowRight size={16} /></Link> : <span className="muted">源笔记已移除</span>}
           </article>)}
         </div>}
-      {(tab === "attempts" ? attempts : tab === "exams" ? examAttempts : reads).length > visible && <button className="button secondary load-more" onClick={() => setVisible((count) => count + 20)}>再看一些足迹（已显示 {visible} 条）</button>}
+      {tabItems.length > visible && <button className="button secondary load-more" onClick={() => setVisible((count) => count + 20)}>再看一些足迹（已显示 {visible} 条）</button>}
     </div>
   );
 }

@@ -13,6 +13,8 @@ import { vocabularyAttemptSchema } from "@/lib/vocabulary-models";
 import type { VocabularyAttempt } from "@/lib/vocabulary-models";
 import { examAttemptSchema } from "@/lib/exam-models";
 import type { ExamAttempt } from "@/lib/exam-models";
+import { estimateRecordSchema } from "@/lib/estimate-models";
+import type { EstimateRecord } from "@/lib/estimate-models";
 import { CloudFriend, Modal } from "./ui";
 
 const storageKey = "tako-jp:guest:v1";
@@ -77,6 +79,7 @@ interface AppContextValue {
   recordAttempt: (attempt: Attempt) => Promise<void>;
   recordVocabularyAttempt: (attempt: VocabularyAttempt) => Promise<void>;
   recordExamAttempt: (attempt: ExamAttempt) => Promise<void>;
+  recordEstimate: (record: EstimateRecord) => Promise<void>;
   authenticate: (action: "login" | "register", username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -119,20 +122,21 @@ export function AppProvider({ initialUser, initialProgress, initialCnCdnBaseUrl,
       if (account) {
         let imported = 0;
         let rejected = 0;
-        const batches = Math.ceil(Math.max(guest.attempts.length, guest.reads.length, guest.vocabularyAttempts.length, guest.examAttempts.length) / 200);
+        const batches = Math.ceil(Math.max(guest.attempts.length, guest.reads.length, guest.vocabularyAttempts.length, guest.examAttempts.length, guest.estimates.length) / 200);
         for (let batch = 0; batch < batches; batch++) {
           const result = await api("/api/progress", z.object({ imported: z.number(), rejected: z.array(z.string()) }), {
             type: "import", attempts: guest.attempts.slice(batch * 200, (batch + 1) * 200),
             reads: guest.reads.slice(batch * 200, (batch + 1) * 200),
             vocabularyAttempts: guest.vocabularyAttempts.slice(batch * 200, (batch + 1) * 200),
             examAttempts: guest.examAttempts.slice(batch * 200, (batch + 1) * 200),
+            estimates: guest.estimates.slice(batch * 200, (batch + 1) * 200),
           });
           imported += result.imported;
           rejected += result.rejected.length;
         }
         const remote = await api("/api/progress", progressSchema);
         if (userRef.current?.id === account.id) setProgress(remote);
-        if (imported) notify(`已合并 ${imported} 次游客练习记录，本机副本依然保留。`);
+        if (imported) notify(`已合并 ${imported} 条游客学习记录，本机副本依然保留。`);
         if (rejected) warning = `${rejected} 条游客记录因题库更新或时间异常未能合并，仍保留在本机。`;
       }
       if (userRef.current?.id === account.id) setError(warning);
@@ -171,6 +175,16 @@ export function AppProvider({ initialUser, initialProgress, initialCnCdnBaseUrl,
       writeGuest(mergeProgress(readGuest(), { attempts: [], reads: [], examAttempts: [attempt] }));
     }
   }
+  async function recordEstimate(record: EstimateRecord) {
+    const scope = userRef.current?.id;
+    if (scope) {
+      const saved = await api("/api/progress", z.object({ estimate: estimateRecordSchema }), { type: "estimate", estimate: record });
+      if (userRef.current?.id === scope) setProgress((previous) =>
+        mergeProgress(previous, { attempts: [], reads: [], estimates: [saved.estimate] }));
+    } else {
+      writeGuest(mergeProgress(readGuest(), { attempts: [], reads: [], estimates: [record] }));
+    }
+  }
   async function authenticate(action: "login" | "register", username: string, password: string) {
     const result = await api(`/api/auth/${action}`, z.object({ user: userSchema }), { username, password });
     userRef.current = result.user;
@@ -200,7 +214,7 @@ export function AppProvider({ initialUser, initialProgress, initialCnCdnBaseUrl,
           if (userRef.current) { setLoading(true); await refresh(userRef.current); }
           else window.dispatchEvent(new Event("tako-progress"));
         },
-        recordAttempt, recordVocabularyAttempt, recordExamAttempt, authenticate, logout,
+        recordAttempt, recordVocabularyAttempt, recordExamAttempt, recordEstimate, authenticate, logout,
       }}>
         {children}
         <AuthDialog open={authOpen} onOpenChange={setAuthOpen} />

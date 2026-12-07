@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toPng } from "html-to-image";
-import { ArrowLeft, Check, CircleHelp, Download, ExternalLink, PencilLine, RotateCcw, ScrollText, X } from "lucide-react";
+import { ArrowLeft, Check, CircleHelp, Download, ExternalLink, LoaderCircle, PencilLine, RotateCcw, ScrollText, X } from "lucide-react";
+import type { ReactNode } from "react";
+import { useApp } from "./app-provider";
 import { examDomainLabels, examDomains } from "@/lib/exam-models";
 import {
-  computeEstimate, defaultEstimateMark, estimateMarks, estimateStorageKey,
-  flattenEstimateQuestions, formatEstimateSession, parseEstimateMarks,
+  buildEstimateRecord, computeEstimate, defaultEstimateMark, estimateMarks,
+  flattenEstimateQuestions, formatEstimateSession, legacyEstimateStoragePrefix, parseEstimateMarks,
 } from "@/lib/estimate-models";
 import type {
   AnswerKey, EstimateMark, EstimateMarks, EstimateQuestion, EstimateRange, EstimateResult, EstimateVerdict,
@@ -42,49 +44,107 @@ function headline(result: EstimateResult) {
 
 const subscribe = () => () => {};
 
-function readStoredMarks(storageKey: string, answerKey: AnswerKey): EstimateMarks {
+function readLegacyMarks(answerKey: AnswerKey): EstimateMarks {
   try {
-    const stored = localStorage.getItem(storageKey);
+    const prefix = `${legacyEstimateStoragePrefix}${answerKey.id}:`;
+    const names = Object.keys(localStorage).filter((name) => name.startsWith(prefix));
+    const name = names.find((item) => item === `${prefix}${answerKey.version}`) ?? names[0];
+    const stored = name ? localStorage.getItem(name) : null;
     return stored ? parseEstimateMarks(JSON.parse(stored), answerKey) : {};
   } catch {
     return {};
   }
 }
 
+type SaveState = "idle" | "saving" | "saved" | "error";
+
 export function EstimateRunner({ answerKey }: { answerKey: AnswerKey }) {
-  // Marks live in localStorage, so the workspace only mounts on the client.
+  const { user, loading } = useApp();
+  // Saved marks come from the account or this browser, so the workspace mounts once they are known.
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
-  if (!hydrated) return <div className="estimate-page" aria-busy="true" />;
-  return <EstimateWorkspace key={`${answerKey.id}:${answerKey.version}`} answerKey={answerKey} />;
+  if (!hydrated || loading) return <div className="estimate-page" aria-busy="true" />;
+  return <EstimateWorkspace key={`${user?.id ?? "guest"}:${answerKey.id}:${answerKey.version}`} answerKey={answerKey} />;
 }
 
 function EstimateWorkspace({ answerKey }: { answerKey: AnswerKey }) {
-  const storageKey = estimateStorageKey(answerKey.id, answerKey.version);
+  const { user, progress, recordEstimate } = useApp();
   const questions = useMemo(() => flattenEstimateQuestions(answerKey), [answerKey]);
-  const [marks, setMarks] = useState<EstimateMarks>(() => readStoredMarks(storageKey, answerKey));
+  const saved = progress.estimates.find((record) => record.keyId === answerKey.id);
+  const [initial] = useState(() => {
+    if (saved) return { marks: parseEstimateMarks(saved.marks, answerKey), migrate: false, outdated: saved.version !== answerKey.version };
+    const legacy = readLegacyMarks(answerKey);
+    return { marks: legacy, migrate: Object.keys(legacy).length > 0, outdated: false };
+  });
+  const [marks, setMarks] = useState<EstimateMarks>(initial.marks);
+  const [saveState, setSaveState] = useState<SaveState>(saved ? "saved" : "idle");
   const [view, setView] = useState<"form" | "result">("form");
+  const pending = useRef<EstimateMarks | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const persistRef = useRef<((next: EstimateMarks) => Promise<void>) | null>(null);
 
+  async function persist(next: EstimateMarks) {
+    pending.current = null;
+    setSaveState("saving");
+    try {
+      await recordEstimate(buildEstimateRecord(answerKey, {
+        keyId: answerKey.id, version: answerKey.version, marks: next, updatedAt: new Date().toISOString(),
+      }));
+      setSaveState(pending.current ? "saving" : "saved");
+    } catch {
+      pending.current ??= next;
+      setSaveState("error");
+    }
+  }
+
+  useEffect(() => { persistRef.current = persist; });
   useEffect(() => {
-    try { localStorage.setItem(storageKey, JSON.stringify(marks)); } catch {}
-  }, [marks, storageKey]);
+    // Marks made before estimates were part of the progress store are saved on first visit.
+    if (initial.migrate) {
+      pending.current = initial.marks;
+      timer.current = setTimeout(() => void persistRef.current?.(initial.marks), 0);
+    }
+    return () => {
+      clearTimeout(timer.current);
+      if (pending.current) void persistRef.current?.(pending.current);
+    };
+  }, [initial]);
+
+  function update(next: EstimateMarks) {
+    setMarks(next);
+    pending.current = next;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => void persist(next), 500);
+  }
 
   const result = useMemo(() => computeEstimate(answerKey, marks), [answerKey, marks]);
   const markOf = (question: EstimateQuestion) => marks[question.key] ?? defaultEstimateMark(question);
   const title = `${answerKey.level} ${formatEstimateSession(answerKey.session)}`;
+  const saveText = saveState === "saving" ? "保存中…"
+    : saveState === "error" ? "保存失败"
+      : saveState === "saved" ? (user ? "已保存到账号" : "已保存在此浏览器")
+        : user ? "修改后自动保存到账号" : "游客模式 · 自动保存在此浏览器";
 
   function setMark(question: EstimateQuestion, mark: EstimateMark) {
-    setMarks((previous) => {
-      const next = { ...previous };
-      if (mark === defaultEstimateMark(question)) delete next[question.key];
-      else next[question.key] = mark;
-      return next;
-    });
+    const next = { ...marks };
+    if (mark === defaultEstimateMark(question)) delete next[question.key];
+    else next[question.key] = mark;
+    update(next);
   }
 
   function showResult() {
+    clearTimeout(timer.current);
+    void persist(marks);
     setView("result");
     window.scrollTo({ top: 0 });
   }
+
+  const saveStatus = (
+    <span className={`estimate-save is-${saveState}`} role="status">
+      {saveState === "saving" ? <LoaderCircle size={13} className="spin" /> : saveState === "error" ? <X size={13} /> : <Check size={13} />}
+      {saveText}
+      {saveState === "error" && <button type="button" onClick={() => void persist(marks)}>重试</button>}
+    </span>
+  );
 
   if (view === "result") {
     return (
@@ -94,6 +154,7 @@ function EstimateWorkspace({ answerKey }: { answerKey: AnswerKey }) {
         result={result}
         questions={questions}
         markOf={markOf}
+        saveStatus={saveStatus}
         onBack={() => setView("form")}
       />
     );
@@ -121,6 +182,11 @@ function EstimateWorkspace({ answerKey }: { answerKey: AnswerKey }) {
           <span>（非官方答案，更新于 {answerKey.updatedAt}）</span>
         </p>
         {answerKey.notice && <p className="estimate-notice" role="note"><CircleHelp size={15} /> {answerKey.notice}</p>}
+        {initial.outdated && (
+          <p className="estimate-notice" role="note">
+            <CircleHelp size={15} /> 答案在你上次保存之后有更新，之前的对错标记已保留，建议重新核对一遍。
+          </p>
+        )}
       </header>
 
       {answerKey.sections.map((section) => (
@@ -178,8 +244,8 @@ function EstimateWorkspace({ answerKey }: { answerKey: AnswerKey }) {
         </section>
       ))}
 
-      <div className="estimate-bar" role="status">
-        <div className="estimate-bar-score">
+      <div className="estimate-bar">
+        <div className="estimate-bar-score" role="status">
           <span className="exam-cert-label">参考估算</span>
           <strong>{result.score.mid}<small>/ {result.totalMax}</small></strong>
           {result.score.low !== result.score.high && <em>区间 {rangeText(result.score)}</em>}
@@ -189,8 +255,9 @@ function EstimateWorkspace({ answerKey }: { answerKey: AnswerKey }) {
           <span className="is-bad">错 {result.wrong}</span>
           <span className="is-wait">不确定 {result.unsure}</span>
         </div>
+        {saveStatus}
         <div className="estimate-bar-actions">
-          <button type="button" className="exam-util-btn" onClick={() => setMarks({})} disabled={Object.keys(marks).length === 0}>
+          <button type="button" className="exam-util-btn" onClick={() => update({})} disabled={Object.keys(marks).length === 0}>
             <RotateCcw size={14} /> 重置
           </button>
           <button type="button" className="button primary exam-btn-warm" onClick={showResult}>
@@ -202,8 +269,9 @@ function EstimateWorkspace({ answerKey }: { answerKey: AnswerKey }) {
   );
 }
 
-function EstimateReport({ answerKey, title, result, questions, markOf, onBack }: {
+function EstimateReport({ answerKey, title, result, questions, markOf, saveStatus, onBack }: {
   answerKey: AnswerKey;
+  saveStatus: ReactNode;
   title: string;
   result: EstimateResult;
   questions: EstimateQuestion[];
@@ -262,6 +330,10 @@ function EstimateReport({ answerKey, title, result, questions, markOf, onBack }:
           <div className="exam-cert-ledger">
             <div className="exam-cert-hero-score">
               <span className="exam-cert-label">参考估算总分</span>
+              <div className={`exam-result-stamp estimate-stamp estimate-stamp-inline ${stamp.tone}`} aria-hidden="true">
+                <strong lang="ja">{stamp.text}</strong>
+                <small>{answerKey.level} · {answerKey.session.replace("-", ".")}</small>
+              </div>
               <div className="exam-cert-big-num">
                 <strong>{result.score.mid}</strong>
                 <span className="exam-cert-denom">/ {result.totalMax}</span>
@@ -352,7 +424,7 @@ function EstimateReport({ answerKey, title, result, questions, markOf, onBack }:
                 <thead>
                   <tr>
                     <th scope="col">科目</th><th scope="col">大题</th><th scope="col">题号 · 对错</th>
-                    <th scope="col">错题</th><th scope="col" className="is-right">答对</th>
+                    <th scope="col" className="is-right">答对</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -361,7 +433,6 @@ function EstimateReport({ answerKey, title, result, questions, markOf, onBack }:
                       const groupQuestions = questions.filter((q) => q.sectionId === section.id && q.groupIndex === groupIndex);
                       const tally = result.groups.find((item) => item.sectionId === section.id && item.groupIndex === groupIndex)!;
                       const percent = Math.round((tally.correct / tally.total) * 100);
-                      const wrong = groupQuestions.filter((q) => markOf(q) === "wrong").map((q) => q.number);
                       return (
                         <tr key={`${section.id}-${groupIndex}`} className={groupIndex === 0 ? "is-section-start" : undefined}>
                           {groupIndex === 0 && (
@@ -370,7 +441,7 @@ function EstimateReport({ answerKey, title, result, questions, markOf, onBack }:
                           <th className="estimate-cell-group" scope="row" lang="ja">
                             <strong>{group.label}</strong><small>{group.title}</small>
                           </th>
-                          <td>
+                          <td className="estimate-cell-chips">
                             <div className="estimate-chips">
                               {groupQuestions.map((question) => {
                                 const mark = markOf(question);
@@ -382,7 +453,6 @@ function EstimateReport({ answerKey, title, result, questions, markOf, onBack }:
                               })}
                             </div>
                           </td>
-                          <td className="estimate-cell-wrong">{wrong.length > 0 ? wrong.join("、") : "—"}</td>
                           <td className="estimate-cell-score">
                             <strong>{tally.correct}</strong>/{tally.total}
                             <span className={percent >= 70 ? "is-good" : percent >= 50 ? "is-mid" : "is-low"}>{percent}%</span>
@@ -393,8 +463,9 @@ function EstimateReport({ answerKey, title, result, questions, markOf, onBack }:
                 </tbody>
                 <tfoot>
                   <tr>
-                    <td colSpan={3}>合计 {result.total} 题</td>
-                    <td className="estimate-cell-wrong">错 {result.wrong}{result.unsure > 0 ? ` · 不确定 ${result.unsure}` : ""}</td>
+                    <td colSpan={3}>
+                      合计 {result.total} 题 · <span className="estimate-cell-wrong">错 {result.wrong}{result.unsure > 0 ? ` · 不确定 ${result.unsure}` : ""}</span>
+                    </td>
                     <td className="estimate-cell-score">{result.correct}/{result.total} · {result.percent}%</td>
                   </tr>
                 </tfoot>
@@ -416,6 +487,7 @@ function EstimateReport({ answerKey, title, result, questions, markOf, onBack }:
           <button type="button" className="button primary exam-btn-warm" onClick={onBack}>
             <PencilLine size={16} /> 返回修改对错
           </button>
+          {saveStatus}
         </div>
         <div className="exam-result-actions-util">
           <button type="button" className="exam-util-btn" onClick={() => void downloadPoster()} disabled={exporting}>

@@ -264,8 +264,80 @@ export function computeEstimate(key: Pick<AnswerKeySource, "level" | "sections">
   };
 }
 
-export function estimateStorageKey(id: string, version: string) {
-  return `tako-jp:estimate:${id}:${version}`;
+// Marks used to live under their own localStorage key (one per answer-key version) before they joined the progress store.
+export const legacyEstimateStoragePrefix = "tako-jp:estimate:";
+
+export const estimateRecordInputSchema = z.object({
+  keyId: z.string().min(1).max(60),
+  version: z.string().min(1).max(100),
+  marks: z.record(z.string().min(1).max(60), z.enum(estimateMarks))
+    .refine((marks) => Object.keys(marks).length <= 300, "对错标记数量超出范围。"),
+  updatedAt: z.iso.datetime(),
+});
+export type EstimateRecordInput = z.infer<typeof estimateRecordInputSchema>;
+
+const rangeSchema = z.object({
+  low: z.number().int().min(0).max(180),
+  mid: z.number().int().min(0).max(180),
+  high: z.number().int().min(0).max(180),
+});
+export const estimateRecordSchema = estimateRecordInputSchema.extend({
+  level: z.enum(examLevels),
+  session: z.string(),
+  total: z.number().int().positive(),
+  correct: z.number().int().min(0),
+  wrong: z.number().int().min(0),
+  unsure: z.number().int().min(0),
+  score: rangeSchema,
+  totalMax: z.number().int().positive(),
+  passTotal: z.number().int().positive(),
+  verdict: z.enum(["passed", "borderline", "failed"]),
+});
+export type EstimateRecord = z.infer<typeof estimateRecordSchema>;
+
+/**
+ * One saved self-scoring per answer key. Marks are re-checked against the current answer key and the
+ * summary is recomputed, so a record written against an older revision of the key stays usable.
+ */
+export function buildEstimateRecord(
+  key: Pick<AnswerKey, "id" | "version" | "level" | "session" | "sections">,
+  input: EstimateRecordInput,
+): EstimateRecord {
+  if (input.keyId !== key.id) throw new Error("估分记录与答案场次不匹配。");
+  const questions = flattenEstimateQuestions(key);
+  const parsed = parseEstimateMarks(input.marks, key);
+  const marks: EstimateMarks = {};
+  for (const question of questions) {
+    const mark = parsed[question.key];
+    if (mark && mark !== defaultEstimateMark(question)) marks[question.key] = mark;
+  }
+  const result = computeEstimate(key, marks);
+  return {
+    keyId: key.id,
+    version: key.version,
+    marks,
+    updatedAt: input.updatedAt,
+    level: key.level,
+    session: key.session,
+    total: result.total,
+    correct: result.correct,
+    wrong: result.wrong,
+    unsure: result.unsure,
+    score: result.score,
+    totalMax: result.totalMax,
+    passTotal: result.passTotal,
+    verdict: result.verdict,
+  };
+}
+
+/** Latest write wins per answer key. */
+export function mergeEstimateRecords(a: EstimateRecord[], b: EstimateRecord[]): EstimateRecord[] {
+  const records = new Map(a.map((record) => [record.keyId, record]));
+  for (const record of b) {
+    const previous = records.get(record.keyId);
+    if (!previous || record.updatedAt > previous.updatedAt) records.set(record.keyId, record);
+  }
+  return [...records.values()].sort((x, y) => y.updatedAt.localeCompare(x.updatedAt));
 }
 
 /** Keeps only marks that still belong to the answer key, so stale or tampered storage cannot skew a result. */

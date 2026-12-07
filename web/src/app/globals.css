@@ -3308,6 +3308,12 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 .estimate-bar-counts .is-bad { color: #bf4e3c; }
 .estimate-bar-counts .is-wait { color: #96650f; }
 .estimate-bar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.estimate-save { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; color: #7a8b97; }
+.estimate-save.is-saved { color: #237453; }
+.estimate-save.is-error { color: #bf4e3c; }
+.estimate-save button { border: 0; background: none; padding: 0 2px; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.estimate-session-saved { margin-top: 8px; font-size: 13px; font-weight: 750; color: #8f5837; font-variant-numeric: tabular-nums; }
+.estimate-session-saved strong { font-size: 17px; font-weight: 900; color: #b55423; }
 
 .estimate-stamp { transform: rotate(9deg); }
 .exam-bucket-row.is-wait .exam-bucket-status { background: #fbf3e2; color: #96650f; }
@@ -3324,23 +3330,24 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 .estimate-legend { display: flex; flex-wrap: wrap; gap: 8px; }
 .estimate-chip {
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 36px;
+  gap: 2px;
+  min-width: 34px;
+  height: 22px;
+  padding: 0 4px;
   border-radius: 5px;
   border: 1px solid #d5e8de;
   background: #f1f9f5;
   color: #217151;
-  line-height: 1.1;
+  line-height: 1;
 }
-.estimate-chip b { font-size: 12px; font-weight: 800; }
-.estimate-chip i { font-style: normal; font-size: 11px; font-weight: 800; }
+.estimate-chip b { font-size: 11.5px; font-weight: 800; }
+.estimate-chip i { font-style: normal; font-size: 9.5px; font-weight: 800; }
 .estimate-chip.is-wrong { background: #fdf0ec; border-color: #efc3b8; color: #b84836; }
 .estimate-chip.is-unsure { background: #fbf3e2; border-color: #ecd9ae; color: #96650f; }
-.estimate-legend .estimate-chip { flex-direction: row; gap: 4px; width: auto; height: 22px; padding: 0 8px; font-size: 11.5px; font-weight: 700; }
-.estimate-table-wrap { overflow-x: auto; }
+.estimate-legend .estimate-chip { gap: 4px; padding: 0 8px; font-size: 11.5px; font-weight: 700; }
+.estimate-legend .estimate-chip i { font-size: 11px; }
 .estimate-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .estimate-table thead th {
   padding: 0 10px 8px 0;
@@ -3353,15 +3360,16 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
 }
 .estimate-table thead th.is-right { text-align: right; padding-right: 0; }
 .estimate-table tbody th,
-.estimate-table tbody td { padding: 8px 10px 8px 0; border-top: 1px dashed #ede2d3; text-align: left; vertical-align: middle; }
+.estimate-table tbody td { padding: 5px 10px 5px 0; border-top: 1px dashed #ede2d3; text-align: left; vertical-align: middle; }
 .estimate-table tbody tr.is-section-start > * { border-top: 1px solid #e3d3bd; }
 .estimate-table tbody tr:first-child > * { border-top: none; }
-.estimate-cell-section { width: 76px; padding-top: 14px !important; vertical-align: top !important; font-size: 13px; font-weight: 850; color: #1e313e; }
-.estimate-cell-group { width: 132px; font-weight: 400; }
-.estimate-cell-group strong { display: block; font-size: 13px; font-weight: 800; color: #1e313e; }
-.estimate-cell-group small { font-size: 11px; color: #7a8b97; }
-.estimate-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.estimate-cell-wrong { width: 96px; font-size: 12.5px; font-weight: 800; color: #b84836; }
+.estimate-cell-section { width: 76px; padding-top: 8px !important; vertical-align: top !important; font-size: 13px; font-weight: 850; color: #1e313e; }
+.estimate-cell-group { width: 172px; font-weight: 400; white-space: nowrap; }
+.estimate-cell-group strong { font-size: 13px; font-weight: 800; color: #1e313e; }
+.estimate-cell-group small { margin-left: 6px; font-size: 11px; color: #7a8b97; }
+.estimate-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.estimate-stamp-inline { display: none; }
+.estimate-cell-wrong { color: #b84836; }
 .estimate-table .estimate-cell-score { width: 100px; padding-right: 0; text-align: right; white-space: nowrap; font-size: 12.5px; color: #7a8b97; }
 .estimate-cell-score strong { font-size: 15px; font-weight: 850; color: #1e313e; }
 .estimate-cell-score span { display: inline-block; width: 42px; font-size: 12px; font-weight: 800; }
@@ -3381,5 +3389,54 @@ a.note-inline-link, .notes-preview, .reading-meter-panel { display: none; }
   .estimate-bar { bottom: 8px; padding: 10px 12px; }
   .estimate-bar-actions { width: 100%; }
   .estimate-bar-actions .button { flex: 1; justify-content: center; }
-  .estimate-table { min-width: 620px; }
+
+  /* Portrait score notice: the saved poster follows this layout on phones. */
+  .estimate-result .exam-cert-header { gap: 0; padding-bottom: 14px; }
+  .estimate-result .exam-cert-doc-ja { letter-spacing: 0.06em; }
+  .estimate-result .exam-cert-stamp-col { display: none; }
+  .estimate-result .exam-cert-exam-line h1 { font-size: clamp(16px, 4.9vw, 19px); }
+  .estimate-result .exam-cert-mode { padding-left: 0; border-left: 0; }
+  .estimate-result .exam-cert-verdict { font-size: 13px; }
+  .estimate-result .exam-cert-ledger { gap: 12px; padding: 14px 0; }
+  .estimate-result .exam-cert-hero-score { position: relative; padding-bottom: 12px; }
+  .estimate-stamp-inline { display: flex; position: absolute; top: -2px; right: 2px; width: 70px; height: 70px; border-width: 3px; }
+  .estimate-stamp-inline strong { font-size: 11px; }
+  .estimate-stamp-inline small { font-size: 9px; margin-top: 2px; }
+  .estimate-result .exam-cert-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .estimate-result .exam-cert-metrics > div { padding-left: 10px; border-left: 1px solid #f0e6d8; }
+  .estimate-result .exam-cert-metrics > div:first-child { padding-left: 0; border-left: none; }
+  .estimate-result .exam-cert-metrics dd { font-size: 19px; white-space: nowrap; }
+  .estimate-result .exam-cert-metrics dd span { font-size: 10.5px; margin-left: 1px; }
+  .estimate-result .exam-cert-section { padding: 14px 0; }
+  .estimate-result .exam-bucket-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding: 8px 0; }
+  .estimate-result .exam-bucket-meta { grid-column: 1 / -1; }
+  .estimate-result .exam-bucket-meta strong { font-size: 13px; }
+  .estimate-result .exam-bucket-score { text-align: right; line-height: 1; }
+  .estimate-result .exam-bucket-score small { font-size: 11px; }
+  .estimate-result .exam-cert-domains { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 12px 0 14px; }
+  .estimate-result .exam-cert-domain-cell { padding: 0 0 0 10px; border-left: 1px solid #ebe0cf; }
+  .estimate-result .exam-cert-domain-cell:first-child { padding-left: 0; border-left: none; }
+  .estimate-result .exam-cert-domain-val { flex-direction: column; align-items: flex-start; gap: 0; }
+  .estimate-sheet { padding-top: 14px; }
+  .estimate-table, .estimate-table tbody, .estimate-table tfoot { display: block; }
+  .estimate-table thead { display: none; }
+  .estimate-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 5px 10px;
+    padding: 7px 0;
+    border-top: 1px dashed #ede2d3;
+  }
+  .estimate-table tbody tr.is-section-start { border-top: 1px solid #e3d3bd; }
+  .estimate-table tbody tr:first-child { border-top: none; padding-top: 0; }
+  .estimate-table tbody th, .estimate-table tbody td { display: block; width: auto; padding: 0 !important; border-top: 0 !important; }
+  .estimate-cell-section { grid-column: 1 / -1; font-size: 13.5px; }
+  .estimate-cell-group { order: 1; white-space: normal; }
+  .estimate-table .estimate-cell-score { order: 2; }
+  .estimate-cell-chips { order: 3; grid-column: 1 / -1; }
+  .estimate-chip { min-width: 31px; }
+  .estimate-table tfoot tr { display: flex; justify-content: space-between; gap: 10px; padding-top: 9px; border-top: 1.5px solid #e8dac6; }
+  .estimate-table tfoot td { display: block; width: auto; padding: 0; border-top: 0; }
+  .estimate-result .exam-cert-footnote { font-size: 10.5px; }
 }

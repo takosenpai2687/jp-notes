@@ -9,8 +9,10 @@ import { randomUUID } from "node:crypto";
 import {
   clearAuthLimit, consumeAuthLimit, createSession, database, deleteSession,
   findUser, hashPassword, insertUser, loadProgress, saveAttempt, saveRead, sessionUser,
-  transaction, verifyPassword, saveVocabularyAttempt,
+  transaction, verifyPassword, saveVocabularyAttempt, saveEstimateRecord,
 } from "../src/lib/database.ts";
+import { getAnswerKey } from "../src/lib/estimates.ts";
+import { buildEstimateRecord, flattenEstimateQuestions } from "../src/lib/estimate-models.ts";
 import { getCatalog, getQuiz } from "../src/lib/content.ts";
 import { gradeQuiz } from "../src/lib/models.ts";
 import { summarizeVocabularyAttempt } from "../src/lib/vocabulary-models.ts";
@@ -64,6 +66,18 @@ test("Postgres accounts, sessions, record isolation, idempotency and rollback", 
   assert.equal(repeatedVocabulary.known, 6);
   assert.equal((await loadProgress(user.id)).vocabularyAttempts.length, 1);
   assert.equal((await loadProgress(other.id)).vocabularyAttempts.length, 0);
+  const answerKey = getAnswerKey("n4-2026-12")!;
+  const firstQuestion = flattenEstimateQuestions(answerKey)[0].key;
+  const estimate = buildEstimateRecord(answerKey, {
+    keyId: answerKey.id, version: answerKey.version, marks: { [firstQuestion]: "wrong" }, updatedAt: "2026-12-07T05:00:00.000Z",
+  });
+  assert.equal((await saveEstimateRecord(user.id, estimate)).wrong, 1);
+  const staleEstimate = await saveEstimateRecord(user.id, { ...estimate, marks: {}, wrong: 0, updatedAt: "2026-12-07T04:00:00.000Z" });
+  assert.equal(staleEstimate.wrong, 1);
+  const newerEstimate = await saveEstimateRecord(user.id, { ...estimate, marks: {}, wrong: 0, updatedAt: "2026-12-07T06:00:00.000Z" });
+  assert.equal(newerEstimate.wrong, 0);
+  assert.deepEqual((await loadProgress(user.id)).estimates, [newerEstimate]);
+  assert.equal((await loadProgress(other.id)).estimates.length, 0);
   await saveRead(user.id, { noteId: "note", readAt: "2026-01-02T10:00:00.000Z" });
   const older = await saveRead(user.id, { noteId: "note", readAt: "2026-01-01T10:00:00.000Z" });
   assert.equal(older.readAt, "2026-01-02T10:00:00.000Z");

@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import { getAnswerKey, loadAnswerKeys } from "../src/lib/estimates.ts";
 import {
   answerKeySourceSchema,
+  buildEstimateRecord,
   computeEstimate,
+  estimateRecordSchema,
   flattenEstimateQuestions,
   parseEstimateMarks,
 } from "../src/lib/estimate-models.ts";
+import { emptyProgress, mergeProgress, progressSchema } from "../src/lib/models.ts";
 import type { AnswerKeySource, EstimateMarks } from "../src/lib/estimate-models.ts";
 
 function markFirst(key: AnswerKeySource, sectionId: string, count: number, mark: "wrong" | "unsure", skip = 0): EstimateMarks {
@@ -103,6 +106,28 @@ test("questions without any answer default to unsure, and source conflicts are f
   const result = computeEstimate(source, {});
   assert.deepEqual([result.correct, result.unsure], [4, 1]);
   assert.deepEqual([result.buckets[0].low, result.buckets[0].high], [80, 120]);
+});
+
+test("estimate records recompute their summary, drop stale marks and merge by latest write", () => {
+  const key = getAnswerKey("n4-2026-12")!;
+  const [first, second] = flattenEstimateQuestions(key);
+  const record = buildEstimateRecord(key, {
+    keyId: key.id, version: "older-revision", updatedAt: "2026-12-07T04:00:00.000Z",
+    marks: { [first.key]: "wrong", [second.key]: "correct", "ghost-1-1": "wrong" },
+  });
+  assert.deepEqual(record.marks, { [first.key]: "wrong" });
+  assert.equal(record.version, key.version);
+  assert.deepEqual([record.level, record.session, record.correct, record.wrong, record.total], ["N4", "2026-12", 84, 1, 85]);
+  assert.equal(record.score.mid, computeEstimate(key, record.marks).score.mid);
+  assert.equal(estimateRecordSchema.safeParse(record).success, true);
+  assert.throws(() => buildEstimateRecord(key, { keyId: "n3-2026-12", version: key.version, marks: {}, updatedAt: record.updatedAt }));
+
+  const newer = buildEstimateRecord(key, { keyId: key.id, version: key.version, marks: {}, updatedAt: "2026-12-07T05:00:00.000Z" });
+  const guest = { ...emptyProgress(), estimates: [record] };
+  assert.deepEqual(mergeProgress(guest, { attempts: [], reads: [], estimates: [newer] }).estimates, [newer]);
+  assert.deepEqual(mergeProgress({ ...emptyProgress(), estimates: [newer] }, guest).estimates, [newer]);
+  // Progress saved before estimates existed still parses.
+  assert.deepEqual(progressSchema.parse({ attempts: [], reads: [] }).estimates, []);
 });
 
 test("stored marks are filtered against the answer key, and malformed keys are rejected", () => {
